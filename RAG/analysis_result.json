@@ -1,0 +1,48 @@
+{
+    "overall_feedback": "The essay demonstrates a good understanding of the topic and presents two possible solutions to the problem of taking care of young children. However, there are some areas that need improvement in terms of grammar, vocabulary, and coherence.",
+    "strengths": [
+        "The essay presents two clear solutions to the problem and discusses their advantages and disadvantages.",
+        "The writer shows awareness of the importance of social skills for children and the potential risks of leaving them with a family member or in a nursery.",
+        "The essay has a clear structure and the writer provides a conclusion at the end."
+    ],
+    "weaknesses": [
+        "The essay lacks a clear thesis statement and the writer does not explicitly state the problem and its implications.",
+        "The writer uses simple vocabulary and sentence structures, which may not be suitable for the topic and the level of writing.",
+        "There are some errors in grammar, punctuation, and spelling throughout the essay."
+    ],
+    "errors": [
+        {
+            "category": "Grammar",
+            "original_text": "Some years ago, the most common solution was to leave the new-borns with a family member.",
+            "corrected_text": "Some years ago, the most common solution was to leave newborns with a family member.",
+            "explanation": "The error is the use of the hyphen in 'new-borns', which is not necessary in this context. The corrected text uses the correct spelling of the word 'newborn'."
+        },
+        {
+            "category": "Grammar",
+            "original_text": "Usually, it was the mother, who had to leave her job and sacrifice her career for the new arrival.",
+            "corrected_text": "Usually, it was the mother who had to leave her job and sacrifice her career for the new arrival.",
+            "explanation": "The error is the use of a comma after 'mother', which is not necessary in this context. The corrected text uses the correct punctuation and word order."
+        },
+        {
+            "category": "Vocabulary",
+            "original_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years but then a nursery as soon as they start speaking and relating with others, so that to improve their abilities to be part of a group.",
+            "corrected_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years, but then a nursery as soon as they start speaking and relating with others, so that they can improve their abilities to be part of a group.",
+            "explanation": "The error is the use of the word 'so that to', which is not grammatically correct. The corrected text uses the correct phrase 'so that they can'."
+        },
+        {
+            "category": "Coherence and Cohesion",
+            "original_text": "Another solution could be to make them attend a nursery.",
+            "corrected_text": "Another possible solution could be to make them attend a nursery.",
+            "explanation": "The error is the lack of a clear transition between the two solutions. The corrected text uses the word 'possible' to indicate that this is another option."
+        }
+    ],
+    "improvement_suggestions": [
+        "Use more advanced vocabulary and sentence structures to convey the ideas more effectively.",
+        "Provide a clear thesis statement at the beginning of the essay to guide the reader.",
+        "Use transitional phrases to connect the ideas between the two solutions and the conclusion."
+    ],
+    "references": [
+        "sample-writing-responses-general.pdf",
+        "writing_guideline.txt"
+    ]
+}
