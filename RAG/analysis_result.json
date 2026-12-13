@@ -1,45 +1,45 @@
 {
-    "overall_feedback": "The essay demonstrates a good understanding of the topic and presents two possible solutions to the problem of taking care of young children. However, there are some areas that need improvement in terms of grammar, vocabulary, and coherence.",
+    "overall_feedback": "This is a well-structured and coherent essay that addresses the prompt directly. You have a clear thesis statement and divide your essay into three distinct paragraphs. Your vocabulary is generally accurate, and you use a range of sentence structures effectively. To improve your writing, focus on correcting grammatical errors, especially with prepositions and verb forms, and work on using more precise academic vocabulary.",
     "strengths": [
-        "The essay presents two clear solutions to the problem and discusses their advantages and disadvantages.",
-        "The writer shows awareness of the importance of social skills for children and the potential risks of leaving them with a family member or in a nursery.",
-        "The essay has a clear structure and the writer provides a conclusion at the end."
+        "Clear thesis statement and paragraph structure",
+        "Good use of transition words (e.g. 'On the other hand', 'To sum up')",
+        "Vocabulary is generally accurate and varied"
     ],
     "weaknesses": [
-        "The essay lacks a clear thesis statement and the writer does not explicitly state the problem and its implications.",
-        "The writer uses simple vocabulary and sentence structures, which may not be suitable for the topic and the level of writing.",
-        "There are some errors in grammar, punctuation, and spelling throughout the essay."
+        "Grammar and spelling errors (e.g. 'd their', 'in the best way', 'to cure them')",
+        "Overuse of conversational vocabulary (e.g. 'to take care of', 'to take maternity leave')",
+        "Lack of academic tone in some phrases (e.g. 'to stay together, to help each other and to have fun')"
     ],
     "errors": [
         {
             "category": "Grammar",
-            "original_text": "Some years ago, the most common solution was to leave the new-borns with a family member.",
-            "corrected_text": "Some years ago, the most common solution was to leave newborns with a family member.",
-            "explanation": "The error is the use of the hyphen in 'new-borns', which is not necessary in this context. The corrected text uses the correct spelling of the word 'newborn'."
+            "original_text": "d their the advantages and disadvantages.",
+            "corrected_text": "discuss two possible solutions and their advantages and disadvantages.",
+            "explanation": "The verb 'discuss' requires the preposition 'two' or 'two possible solutions', not 'd their'. Additionally, 'their' is a possessive pronoun, whereas 'their' (without the apostrophe) is the correct adjective form to refer to something belonging to them."
         },
         {
             "category": "Grammar",
-            "original_text": "Usually, it was the mother, who had to leave her job and sacrifice her career for the new arrival.",
-            "corrected_text": "Usually, it was the mother who had to leave her job and sacrifice her career for the new arrival.",
-            "explanation": "The error is the use of a comma after 'mother', which is not necessary in this context. The corrected text uses the correct punctuation and word order."
+            "original_text": "when the children are sick, you can leave them in bed and check their temperature frequently, preventing complications.",
+            "corrected_text": "when the children are sick, you can leave them in bed and check their temperature frequently, to prevent complications.",
+            "explanation": "The verb 'preventing' is in the present participle form, which is used for continuous actions. To refer to a completed action, you need the past participle 'prevented' (or the infinitive 'to prevent')."
         },
         {
-            "category": "Vocabulary",
+            "category": "Grammar",
+            "original_text": "they run the risk of getting ill more frequently and this could be a problem for parents who have to take maternity leave to cure them.",
+            "corrected_text": "they run the risk of getting ill more frequently, and this could be a problem for parents who have to take maternity leave to cure them.",
+            "explanation": "The phrase 'to cure them' is a noun phrase ('the cure') and cannot be used as an object of the preposition 'to'. You need to add the article 'the' before 'cure'."
+        },
+        {
+            "category": "Grammar",
             "original_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years but then a nursery as soon as they start speaking and relating with others, so that to improve their abilities to be part of a group.",
-            "corrected_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years, but then a nursery as soon as they start speaking and relating with others, so that they can improve their abilities to be part of a group.",
-            "explanation": "The error is the use of the word 'so that to', which is not grammatically correct. The corrected text uses the correct phrase 'so that they can'."
-        },
-        {
-            "category": "Coherence and Cohesion",
-            "original_text": "Another solution could be to make them attend a nursery.",
-            "corrected_text": "Another possible solution could be to make them attend a nursery.",
-            "explanation": "The error is the lack of a clear transition between the two solutions. The corrected text uses the word 'possible' to indicate that this is another option."
+            "corrected_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years, but then a nursery as soon as they start speaking and relating with others, so that to improve their ability to be part of a group.",
+            "explanation": "The verb 'improve' is an intransitive verb and does not take the preposition 'to'. Additionally, 'their abilities' is a plural noun phrase, so it requires the singular verb 'to improve'."
         }
     ],
     "improvement_suggestions": [
-        "Use more advanced vocabulary and sentence structures to convey the ideas more effectively.",
-        "Provide a clear thesis statement at the beginning of the essay to guide the reader.",
-        "Use transitional phrases to connect the ideas between the two solutions and the conclusion."
+        "Avoid using conversational vocabulary like 'to take care of' and 'to take maternity leave' in an academic essay. Instead, use more formal phrasing like 'to care for' and 'to take leave for childcare'.",
+        "Be careful with prepositions. For example, 'to cure them' should be 'to cure them of their illness' or 'to cure them of getting ill'.",
+        "Proofread your essay carefully to catch spelling errors like 'd their' and 'definetly' (which is actually 'definitely')."
     ],
     "references": [
         "sample-writing-responses-general.pdf",
