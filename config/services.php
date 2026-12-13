@@ -47,4 +47,10 @@ return [
         ],
     ],
 
+    'rag' => [
+        'url' => env('RAG_API_URL', 'http://127.0.0.1:5001'),
+            'timeout' => env('RAG_API_TIMEOUT', 300),
+                'key' => env('RAG_API_KEY'),
+    ],
+
 ];
