@@ -50,4 +50,43 @@ class RagService
 
         return $response->successful();
     }
+
+    public const RETRIEVAL_TIMEOUT = 30;
+
+/** @return list<string> */
+public function retrieveGuidance(string $essay): array
+{
+    $key = config('services.rag.key');
+
+    if (! is_string($key) || $key === '') {
+        return [];
+    }
+
+    $payload = Http::connectTimeout(3)
+        ->timeout(self::RETRIEVAL_TIMEOUT)
+        ->acceptJson()
+        ->withHeaders(['X-API-Key' => $key])
+        ->post(rtrim(config('services.rag.url'), '/').'/api/retrieve', [
+            'essay' => $essay,
+        ])
+        ->throw()
+        ->json();
+
+    $passages = $payload['passages'] ?? null;
+
+    if (($payload['success'] ?? null) !== true || ! is_array($passages)) {
+        throw new RuntimeException('Invalid response from RAG retrieval API.');
+    }
+
+    $guidance = [];
+
+    foreach (array_slice($passages, 0, 8) as $passage) {
+        if (is_string($passage) && trim($passage) !== '') {
+            $guidance[] = mb_substr(trim($passage), 0, 450);
+        }
+    }
+
+    return $guidance;
+}
+
 }

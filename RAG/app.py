@@ -2,7 +2,7 @@ import os
 import hmac
 
 from flask import Flask, request, jsonify
-from rag import analyze_essay
+from rag import analyze_essay, retrieve_essay_context
 
 app = Flask(__name__)
 
@@ -88,6 +88,27 @@ def analyze():
             "success": False,
             "message": "Essay analysis failed"
         }), 500
+
+@app.post("/api/retrieve")
+def retrieve():
+    provided_key = request.headers.get("X-API-Key", "")
+    if not hmac.compare_digest(provided_key, API_KEY):
+        return jsonify({"success": False, "message": "Unauthorized"}), 401
+
+    data = request.get_json(silent=True)
+    essay = data.get("essay") if isinstance(data, dict) else None
+
+    if not isinstance(essay, str) or not essay.strip() or len(essay) > 15000:
+        return jsonify({"success": False, "message": "Invalid essay."}), 400
+
+    documents = retrieve_essay_context(essay.strip())
+    passages = [
+        document["text"].strip()[:450]
+        for document in documents[:8]
+        if document["text"].strip()
+    ]
+
+    return jsonify({"success": True, "passages": passages})
 
 
 if __name__ == "__main__":
