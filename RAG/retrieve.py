@@ -5,9 +5,11 @@ from config import (
     DB_DIR,
     COLLECTION_NAME,
     EMBED_MODEL,
+    OLLAMA_URL,
     TOP_K
 )
 
+embedding_client = ollama.Client(host=OLLAMA_URL, timeout=20)
 
 client = chromadb.PersistentClient(
     path=str(DB_DIR)
@@ -21,7 +23,7 @@ collection = client.get_collection(
 # 1. Generate query embedding
 def generate_query_embedding(query):
 
-    response = ollama.embed(
+    response = embedding_client.embed(
         model=EMBED_MODEL,
         input="search_query: " + query
     )

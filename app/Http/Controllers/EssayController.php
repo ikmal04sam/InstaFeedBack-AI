@@ -56,7 +56,7 @@ class EssayController extends Controller
         return redirect()->route('dashboard', [
             'section' => 'essay-review',
             'essay' => $essay->id,
-        ])->with('success', 'Essay reviewed with LanguageTool and Ollama successfully.');
+        ])->with('success', 'Essay reviewed with LanguageTool, RAG, and Ollama.');
     }
 
     /** @return array<string, mixed> */

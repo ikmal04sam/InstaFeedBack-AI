@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -9,6 +10,7 @@ COLLECTION_NAME = "essay_knowledge"
 
 # Replace with your actual fine-tuned model name
 LLM_MODEL = "llama3.1:8b"
+OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434"))
 
 EMBED_MODEL = "nomic-embed-text"
 

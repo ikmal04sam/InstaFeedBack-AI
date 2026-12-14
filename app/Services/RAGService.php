@@ -2,91 +2,51 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
-class RagService
+class RAGService
 {
-    public function analyzeEssay(string $essay): array
+    public function checkGrammar(string $essay, string $language, int $timeout): Response
     {
-        $response = Http::connectTimeout(10)
-            ->timeout((int) config('services.rag.timeout'))
-            ->acceptJson()
-            ->withHeaders([
-                'X-API-Key' => config('services.rag.key'),
-            ])
-            ->post(
-                rtrim(config('services.rag.url'), '/')
-                    . '/api/analyze',
-                [
-                    'essay' => $essay,
-                ]
-            );
+        return $this->post('/api/grammar', [
+            'text' => $essay,
+            'language' => $language,
+            'timeout' => $timeout,
+        ], $timeout + 10);
+    }
 
-        $response->throw();
+    public function assess(array $chatRequest, int $ollamaTimeout): Response
+    {
+        return $this->post('/api/assess', [
+            ...$chatRequest,
+            'timeout' => $ollamaTimeout,
+        ], (int) config('services.rag.timeout', 300));
+    }
 
-        $result = $response->json();
-
-        if (
-            !is_array($result) ||
-            !($result['success'] ?? false) ||
-            !is_array($result['data'] ?? null)
-        ) {
-            throw new RuntimeException(
-                'Invalid response from RAG API.'
-            );
+    private function post(string $path, array $payload, int $timeout): Response
+    {
+        $key = config('services.rag.key');
+        if (! is_string($key) || $key === '') {
+            throw new RuntimeException('The Flask assessment API key is missing. Configure RAG_API_KEY and try again.');
         }
 
-        return $result['data'];
-    }
-
-    public function checkHealth(): bool
-    {
-        $response = Http::timeout(10)
-            ->get(
-                rtrim(config('services.rag.url'), '/')
-                    . '/api/health'
-            );
-
-        return $response->successful();
-    }
-
-    public const RETRIEVAL_TIMEOUT = 30;
-
-/** @return list<string> */
-public function retrieveGuidance(string $essay): array
-{
-    $key = config('services.rag.key');
-
-    if (! is_string($key) || $key === '') {
-        return [];
-    }
-
-    $payload = Http::connectTimeout(3)
-        ->timeout(self::RETRIEVAL_TIMEOUT)
-        ->acceptJson()
-        ->withHeaders(['X-API-Key' => $key])
-        ->post(rtrim(config('services.rag.url'), '/').'/api/retrieve', [
-            'essay' => $essay,
-        ])
-        ->throw()
-        ->json();
-
-    $passages = $payload['passages'] ?? null;
-
-    if (($payload['success'] ?? null) !== true || ! is_array($passages)) {
-        throw new RuntimeException('Invalid response from RAG retrieval API.');
-    }
-
-    $guidance = [];
-
-    foreach (array_slice($passages, 0, 8) as $passage) {
-        if (is_string($passage) && trim($passage) !== '') {
-            $guidance[] = mb_substr(trim($passage), 0, 450);
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-API-Key' => $key])
+                ->connectTimeout(5)
+                ->timeout($timeout)
+                ->post(rtrim(config('services.rag.url'), '/').$path, $payload);
+        } catch (ConnectionException $exception) {
+            throw new RuntimeException('Cannot reach the Flask assessment service or the request timed out. Start Flask and try again.', 0, $exception);
         }
+
+        if (in_array($response->status(), [401, 403, 404], true)) {
+            throw new RuntimeException('The Flask assessment endpoint is unavailable. Check the API key and restart Flask with the current code.');
+        }
+
+        return $response;
     }
-
-    return $guidance;
-}
-
 }

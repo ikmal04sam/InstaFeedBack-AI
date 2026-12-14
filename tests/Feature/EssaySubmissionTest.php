@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
-    config(['services.ollama.base_url' => 'http://127.0.0.1:11434', 'services.ollama.model' => 'test-model']);
-    config(['services.languagetool.base_url' => 'http://127.0.0.1:8081', 'services.languagetool.language' => 'en-GB']);
+    config(['services.ollama.model' => 'test-model']);
+    config(['services.languagetool.language' => 'en-GB']);
+    config(['services.rag.url' => 'http://127.0.0.1:5001', 'services.rag.key' => 'test-api-key']);
     Http::preventStrayRequests();
 });
 
@@ -28,9 +29,9 @@ function fakeRubricEvaluation(?array $rubric, array $extra = []): void
     $feedback = json_decode(file_get_contents(base_path('tests/Fixtures/ollama-feedback.json')), true);
     $feedback['rubric'] = $rubric;
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::response([
-            'done' => true, 'message' => ['content' => json_encode([...$feedback, ...$extra])],
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::response([
+            'rag_used' => true, 'done' => true, 'message' => ['content' => json_encode([...$feedback, ...$extra])],
         ]),
     ]);
 }
@@ -53,8 +54,8 @@ test('task essays receive three component marks out of sixty without another ded
     expect($essay->analysis['rubric'])->toMatchArray([
         'version' => 'uploaded_2026_11_10', 'total' => $total, 'maximum' => 60, 'provisional' => false, 'total_band' => $band,
     ]);
-    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8081/v2/check' && $request['text'] === $content);
-    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:11434/api/chat'
+    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:5001/api/grammar' && $request['text'] === $content);
+    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:5001/api/assess'
         && json_decode($request['messages'][1]['content'], true)['task'] === $task
         && json_decode($request['messages'][1]['content'], true)['essay'] === $content
         && in_array('task_fulfilment', $request['format']['properties']['rubric']['required'], true));
@@ -88,7 +89,7 @@ test('an absent or blank task receives only a provisional score out of forty', f
     expect($essay->analysis['rubric']['provisional'])->toBeTrue();
     expect($essay->analysis['rubric']['total_band'])->toBeNull();
     expect($essay->analysis['rubric']['components'])->not->toHaveKey('task_fulfilment');
-    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:11434/api/chat'
+    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:5001/api/assess'
         && ! array_key_exists('task', json_decode($request['messages'][1]['content'], true))
         && ! array_key_exists('task_fulfilment', $request['format']['properties']['rubric']['properties']));
 })->with([
@@ -134,9 +135,9 @@ test('a task at the length limit can be submitted', function () {
 
 test('authenticated users can submit an essay and receive stored feedback', function () {
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/languagetool-feedback.json')), true)),
-        'http://127.0.0.1:11434/api/chat' => Http::response([
-            'done' => true,
+        'http://127.0.0.1:5001/api/grammar' => Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/languagetool-feedback.json')), true)),
+        'http://127.0.0.1:5001/api/assess' => Http::response([
+            'rag_used' => true, 'done' => true,
             'message' => ['content' => file_get_contents(base_path('tests/Fixtures/ollama-feedback.json'))],
         ])]);
     $user = User::factory()->create();
@@ -162,15 +163,17 @@ test('authenticated users can submit an essay and receive stored feedback', func
 
     expect($essay->score)->toBe(29);
     expect($essay->analysis['source'])->toBe('ollama');
+    expect($essay->analysis['rag_used'])->toBeTrue();
+    expect($essay->analysis)->not->toHaveKey('writing_guidance');
     expect($essay->analysis['cefr']['level'])->toBe('B1');
     expect($essay->analysis['grammar'])->toMatchArray(['source' => 'languagetool', 'issue_count' => 1, 'language' => 'en-GB']);
     expect($essay->analysis['grammar']['issues'][0])->toMatchArray(['text' => 'i', 'replacements' => ['I']]);
-    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8081/v2/check'
+    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:5001/api/grammar'
         && $request->method() === 'POST'
-        && $request->hasHeader('Content-Type', 'application/x-www-form-urlencoded')
+        && $request->hasHeader('X-API-Key', 'test-api-key')
         && $request['text'] === $essay->content
         && $request['language'] === 'en-GB');
-    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:11434/api/chat'
+    Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:5001/api/assess'
         && $request['model'] === 'test-model'
         && $request['stream'] === false
         && str_contains($request['messages'][1]['content'], 'online learning')
@@ -184,8 +187,8 @@ test('authenticated users can submit an essay and receive stored feedback', func
 
 test('failed Ollama requests do not create an essay or fall back to local grading', function () {
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::response(['error' => 'model not found'], 404),
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::response(['error' => 'model_unavailable'], 502),
     ]);
 
     $this->actingAs(User::factory()->create())->post('/essays', [
@@ -197,8 +200,8 @@ test('failed Ollama requests do not create an essay or fall back to local gradin
 
 test('invalid or incomplete Ollama feedback is rejected', function () {
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::response(['done' => true, 'message' => ['content' => '{"score": 120}']]),
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::response(['rag_used' => true, 'done' => true, 'message' => ['content' => '{"score": 120}']]),
     ]);
 
     $this->actingAs(User::factory()->create())->post('/essays', [
@@ -208,10 +211,10 @@ test('invalid or incomplete Ollama feedback is rejected', function () {
     expect(Essay::count())->toBe(0);
 });
 
-test('Ollama connection failures are shown on the essay form', function () {
+test('Flask assessment connection failures are shown on the essay form', function () {
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::failedConnection(),
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::failedConnection(),
     ]);
 
     $this->actingAs(User::factory()->create())->post('/essays', [
@@ -220,6 +223,38 @@ test('Ollama connection failures are shown on the essay form', function () {
 
     expect(Essay::count())->toBe(0);
 });
+
+test('a Flask outage blocks essay submission before assessment', function () {
+    Http::fake(['http://127.0.0.1:5001/api/grammar' => Http::failedConnection()]);
+
+    $this->actingAs(User::factory()->create())->post('/essays', [
+        'content' => 'This essay is long enough to submit while the Flask service is offline.',
+    ])->assertSessionHasErrors('content');
+
+    expect(session('errors')->first('content'))->toContain('Flask');
+    expect(Essay::count())->toBe(0);
+    Http::assertSentCount(1);
+});
+
+test('an assessment without retrieved guidance is never saved', function (bool $missingGuidance) {
+    $response = $missingGuidance
+        ? Http::response(['error' => 'guidance_unavailable'], 503)
+        : Http::response([
+            'rag_used' => false, 'done' => true,
+            'message' => ['content' => file_get_contents(base_path('tests/Fixtures/ollama-feedback.json'))],
+        ]);
+
+    Http::fake([
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => $response,
+    ]);
+
+    $this->actingAs(User::factory()->create())->post('/essays', [
+        'content' => 'This essay is long enough to submit without any available writing guidance.',
+    ])->assertSessionHasErrors('content');
+
+    expect(Essay::count())->toBe(0);
+})->with([true, false]);
 
 test('essay submission requires enough text to analyze', function () {
     $user = User::factory()->create();
@@ -232,7 +267,7 @@ test('essay submission requires enough text to analyze', function () {
 
 test('LanguageTool failures stop evaluation and are shown without saving an essay', function (string $failure) {
     $response = match ($failure) {
-        'connection' => Http::failedConnection(),
+        'connection' => Http::response(['error' => 'grammar_unavailable'], 502),
         'rate limit' => Http::response([], 429),
         'server error' => Http::response([], 503),
         'malformed' => Http::response(['unexpected' => true]),
@@ -242,7 +277,7 @@ test('LanguageTool failures stop evaluation and are shown without saving an essa
             'replacements' => [], 'rule' => ['id' => 'TEST'],
         ]]]),
     };
-    Http::fake(['http://127.0.0.1:8081/v2/check' => $response]);
+    Http::fake(['http://127.0.0.1:5001/api/grammar' => $response]);
 
     $this->actingAs(User::factory()->create())->post('/essays', [
         'content' => 'This essay is long enough to submit for a grammar check.',
@@ -250,14 +285,14 @@ test('LanguageTool failures stop evaluation and are shown without saving an essa
     expect(session('errors')->first('content'))->toContain('LanguageTool');
 
     expect(Essay::count())->toBe(0);
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/chat'));
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/assess'));
 })->with(['connection', 'rate limit', 'server error', 'malformed', 'incomplete', 'invalid positions']);
 
 test('valid essays without grammar matches still receive CEFR feedback', function () {
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::response([
-            'done' => true, 'message' => ['content' => file_get_contents(base_path('tests/Fixtures/ollama-feedback.json'))],
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::response([
+            'rag_used' => true, 'done' => true, 'message' => ['content' => file_get_contents(base_path('tests/Fixtures/ollama-feedback.json'))],
         ]),
     ]);
 
@@ -273,8 +308,8 @@ test('invalid CEFR assessments are rejected', function (mixed $cefr) {
     $feedback = json_decode(file_get_contents(base_path('tests/Fixtures/ollama-feedback.json')), true);
     $feedback['cefr'] = $cefr;
     Http::fake([
-        'http://127.0.0.1:8081/v2/check' => Http::response(['matches' => []]),
-        'http://127.0.0.1:11434/api/chat' => Http::response(['done' => true, 'message' => ['content' => json_encode($feedback)]]),
+        'http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => []]),
+        'http://127.0.0.1:5001/api/assess' => Http::response(['rag_used' => true, 'done' => true, 'message' => ['content' => json_encode($feedback)]]),
     ]);
 
     $this->actingAs(User::factory()->create())->post('/essays', [
@@ -290,7 +325,7 @@ test('invalid CEFR assessments are rejected', function (mixed $cefr) {
 ]);
 
 test('LanguageTool positions preserve Unicode text after emoji', function () {
-    Http::fake(['http://127.0.0.1:8081/v2/check' => Http::response(['matches' => [[
+    Http::fake(['http://127.0.0.1:5001/api/grammar' => Http::response(['matches' => [[
         'message' => 'Use an before a vowel sound.', 'offset' => 11, 'length' => 1,
         'replacements' => [['value' => 'an']], 'rule' => ['id' => 'EN_A_VS_AN', 'issueType' => 'grammar'],
     ]]])]);

@@ -3,13 +3,11 @@
 return [
 
     'languagetool' => [
-        'base_url' => env('LANGUAGETOOL_BASE_URL', 'http://127.0.0.1:8081'),
         'language' => env('LANGUAGETOOL_LANGUAGE', 'en-GB'),
         'timeout' => (int) env('LANGUAGETOOL_TIMEOUT', 30),
     ],
 
     'ollama' => [
-        'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
         'model' => env('OLLAMA_MODEL', 'llama3.1:8b'),
         'timeout' => (int) env('OLLAMA_TIMEOUT', 180),
     ],
@@ -49,8 +47,8 @@ return [
 
     'rag' => [
         'url' => env('RAG_API_URL', 'http://127.0.0.1:5001'),
-            'timeout' => env('RAG_API_TIMEOUT', 300),
-                'key' => env('RAG_API_KEY'),
+        'timeout' => (int) env('RAG_API_TIMEOUT', 300),
+        'key' => env('RAG_API_KEY'),
     ],
 
 ];

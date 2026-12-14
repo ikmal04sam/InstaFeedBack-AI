@@ -1,7 +1,10 @@
 import os
 import hmac
+import json
 
 from flask import Flask, request, jsonify
+import requests
+from config import OLLAMA_URL
 from rag import analyze_essay, retrieve_essay_context
 
 app = Flask(__name__)
@@ -9,6 +12,120 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 
 API_KEY = os.environ["RAG_API_KEY"]
+if not API_KEY:
+    raise RuntimeError("RAG_API_KEY must be set to a nonempty value.")
+
+LANGUAGETOOL_URL = os.getenv("LANGUAGETOOL_BASE_URL", "http://127.0.0.1:8081")
+
+
+def authorized():
+    return hmac.compare_digest(request.headers.get("X-API-Key", ""), API_KEY)
+
+
+def upstream_json(url, timeout, **payload):
+    try:
+        response = requests.post(url, timeout=(5, timeout), **payload)
+        if not response.ok:
+            return {}, response.status_code
+        result = response.json()
+        if isinstance(result, dict):
+            return result, response.status_code
+    except (requests.RequestException, ValueError):
+        app.logger.warning("An assessment dependency could not return JSON.")
+    return {}, 502
+
+
+def guidance_passages(essay):
+    return [
+        document["text"].strip()[:450]
+        for document in retrieve_essay_context(essay)[:8]
+        if document["text"].strip()
+    ]
+
+
+@app.post("/api/grammar")
+def grammar():
+    if not authorized():
+        return jsonify(error="unauthorized"), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid_request"), 400
+
+    essay, language, timeout = (data.get(field) for field in ("text", "language", "timeout"))
+    if (not isinstance(essay, str) or not 1 <= len(essay) <= 15000
+            or not isinstance(language, str) or not language
+            or type(timeout) is not int or timeout < 1):
+        return jsonify(error="invalid_request"), 400
+
+    result, status = upstream_json(
+        LANGUAGETOOL_URL.rstrip("/") + "/v2/check",
+        timeout,
+        data={"text": essay, "language": language},
+    )
+    if not 200 <= status < 300:
+        return jsonify(error="grammar_unavailable", upstream_status=status), 502
+    return jsonify(result)
+
+
+@app.post("/api/assess")
+def assess():
+    if not authorized():
+        return jsonify(error="unauthorized"), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid_request"), 400
+
+    model, schema, options, messages, timeout = (
+        data.get(field) for field in ("model", "format", "options", "messages", "timeout")
+    )
+    if (not isinstance(model, str) or not model or not isinstance(schema, dict)
+            or not isinstance(options, dict) or not isinstance(messages, list) or len(messages) != 2
+            or type(timeout) is not int or timeout < 1):
+        return jsonify(error="invalid_request"), 400
+
+    if any(not isinstance(message, dict) or message.get("role") != role
+           or not isinstance(message.get("content"), str)
+           for message, role in zip(messages, ("system", "user"))):
+        return jsonify(error="invalid_request"), 400
+
+    system, user = messages
+    try:
+        submission = json.loads(user["content"])
+    except ValueError:
+        return jsonify(error="invalid_request"), 400
+    essay = submission.get("essay") if isinstance(submission, dict) else None
+    if not isinstance(essay, str) or not essay.strip() or len(essay) > 15000:
+        return jsonify(error="invalid_request"), 400
+
+    try:
+        guidance = guidance_passages(essay.strip())
+    except Exception:
+        app.logger.exception("Writing guidance retrieval failed.")
+        return jsonify(error="guidance_unavailable"), 503
+    if not guidance:
+        return jsonify(error="guidance_unavailable"), 503
+
+    submission["writing_guidance"] = guidance
+    result, status = upstream_json(
+        OLLAMA_URL.rstrip("/") + "/api/chat",
+        timeout,
+        json={
+            "model": model,
+            "stream": False,
+            "format": schema,
+            "options": options,
+            "messages": [system, {"role": "user", "content": json.dumps(submission, ensure_ascii=False)}],
+        },
+    )
+    if status == 404:
+        return jsonify(error="model_unavailable"), 502
+    if not 200 <= status < 300:
+        return jsonify(error="ollama_unavailable", upstream_status=status), 502
+
+    return jsonify({**result, "rag_used": True})
+
 
 
 # Health check endpoint
@@ -101,14 +218,7 @@ def retrieve():
     if not isinstance(essay, str) or not essay.strip() or len(essay) > 15000:
         return jsonify({"success": False, "message": "Invalid essay."}), 400
 
-    documents = retrieve_essay_context(essay.strip())
-    passages = [
-        document["text"].strip()[:450]
-        for document in documents[:8]
-        if document["text"].strip()
-    ]
-
-    return jsonify({"success": True, "passages": passages})
+    return jsonify({"success": True, "passages": guidance_passages(essay.strip())})
 
 
 if __name__ == "__main__":
