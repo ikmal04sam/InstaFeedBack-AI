@@ -1,6 +1,4 @@
-import { Link } from '@inertiajs/react';
-
-const logo = new URL('../../../assets/logo.png', import.meta.url).href;
+import { Brand } from '@/components/brand';
 
 interface AuthLayoutProps {
     children: React.ReactNode;
@@ -11,19 +9,15 @@ interface AuthLayoutProps {
 
 export default function AuthSimpleLayout({ children, title, description }: AuthLayoutProps) {
     return (
-        <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div className="w-full max-w-sm">
+        <div className="writing-backdrop flex min-h-svh flex-col items-center justify-center gap-7 px-4 py-8">
+            <div className="text-xl text-white">
+                <Brand />
+            </div>
+            <div className="bg-card text-card-foreground w-full max-w-md rounded-3xl border p-6 shadow-xl sm:p-9 [&_button[type=submit]]:rounded-full [&_button[type=submit]]:bg-blue-600 [&_button[type=submit]]:text-white [&_button[type=submit]]:hover:bg-blue-700">
                 <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
-                        <Link href={route('home')} className="flex flex-col items-center gap-2 font-medium">
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <img src={logo} alt="InstaFeedback AI" className="mb-1 size-20 rounded-md" />
-                            </div>
-                            <span className="sr-only">{title}</span>
-                        </Link>
-
+                    <div>
                         <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
+                            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                             <p className="text-muted-foreground text-center text-sm">{description}</p>
                         </div>
                     </div>

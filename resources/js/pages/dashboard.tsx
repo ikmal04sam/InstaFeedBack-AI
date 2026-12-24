@@ -7,7 +7,6 @@ import {
     BookOpenText,
     BrainCircuit,
     CheckCircle2,
-    FileText,
     History,
     Lightbulb,
     ListChecks,
@@ -159,9 +158,6 @@ function ResultPanel({ essay }: { essay: EssayResult | null }) {
                         <h2 className="text-lg font-semibold">Analysis result</h2>
                     </div>
                     <p className="text-muted-foreground mt-1 text-sm">Reviewed {essay.created_at}</p>
-                    {essay.analysis.source === 'ollama' && (
-                        <p className="text-muted-foreground mt-1 text-sm">Feedback by Ollama ({essay.analysis.model})</p>
-                    )}
                 </div>
                 <div className={`w-fit rounded-md border px-3 py-2 text-sm font-semibold ${levelStyles(essay.level)}`}>
                     {formatEssayScore(essay)} · {essay.analysis.rubric?.provisional ? 'Provisional' : essay.level}
@@ -466,44 +462,26 @@ export default function Dashboard({ essays = [], selectedEssay = null, dashboard
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Essay Feedback Dashboard" />
             <div className="flex h-full flex-1 flex-col gap-5 p-4">
-                <section className="bg-card text-card-foreground rounded-lg border p-5 shadow-sm">
-                    <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                        <div className="max-w-3xl">
-                            <div className="text-muted-foreground mb-3 flex items-center gap-2 text-sm font-semibold">
-                                <FileText className="size-4 text-sky-600" aria-hidden="true" />
-                                <span>Modules 6 and 7 enabled</span>
-                            </div>
-                            <h1 className="text-3xl font-semibold tracking-normal md:text-4xl">Essay storage and progress dashboard</h1>
-                            <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-7">
-                                Store submitted essays, keep generated feedback linked to each record, and monitor writing improvement over time.
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                            <Link
-                                href="/dashboard?section=essay-review"
-                                className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold"
-                            >
-                                <Send className="size-4" aria-hidden="true" />
-                                Analyze essay
-                            </Link>
-                            <Link
-                                href="/dashboard?section=history"
-                                className="bg-secondary text-secondary-foreground inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold"
-                            >
-                                <History className="size-4" aria-hidden="true" />
-                                View history
-                            </Link>
-                        </div>
+                <section className="writing-backdrop flex flex-wrap items-center justify-between gap-5 rounded-2xl p-6 text-white sm:p-8">
+                    <div>
+                        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+                            {sectionKey === 'overview' ? 'Writing progress' : sectionKey === 'history' ? 'Review history' : 'AI essay review'}
+                        </h1>
+                        <p className="mt-2 text-sm text-blue-100">
+                            {sectionKey === 'essay-review'
+                                ? 'Paste your essay below. Add the assignment prompt for a full assessment.'
+                                : `${essays.length} saved ${essays.length === 1 ? 'essay' : 'essays'}${summary.latest_score !== null ? ' · Latest score ' + summary.latest_score + '%' : ''}`}
+                        </p>
                     </div>
-
-                    <div className="mt-6 grid gap-3 md:grid-cols-3">
-                        <Metric label="Saved essays" value={essays.length} />
-                        <Metric label="Average score" value={summary.average_score !== null ? `${summary.average_score}%` : 'None'} />
-                        <Metric label="Latest score" value={summary.latest_score !== null ? `${summary.latest_score}%` : 'None'} />
-                    </div>
+                    {sectionKey !== 'essay-review' && (
+                        <Link
+                            href={route('dashboard', { section: 'essay-review' })}
+                            className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold hover:bg-blue-700"
+                        >
+                            <Send className="size-4" aria-hidden="true" /> Review an essay
+                        </Link>
+                    )}
                 </section>
-
                 {sectionKey === 'overview' && <DashboardOverview summary={summary} />}
 
                 {sectionKey === 'essay-review' && (
@@ -548,16 +526,19 @@ export default function Dashboard({ essays = [], selectedEssay = null, dashboard
                                 <textarea
                                     id="essay-content"
                                     name="content"
+                                    required
+                                    minLength={30}
+                                    maxLength={15000}
                                     value={data.content}
                                     onChange={(event) => setData('content', event.target.value)}
                                     className="bg-background focus:border-primary min-h-72 w-full resize-y rounded-lg border p-4 text-sm leading-6 transition outline-none"
-                                    placeholder="Paste your essay here..."
+                                    placeholder="Paste your essay here (30 to 15,000 characters)..."
                                 />
                                 {errors.content && <p className="text-sm font-medium text-rose-600">{errors.content}</p>}
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
+                                    className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
                                 >
                                     {processing ? (
                                         <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

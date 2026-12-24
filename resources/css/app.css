@@ -157,3 +157,11 @@
         @apply bg-background text-foreground;
     }
 }
+
+.writing-backdrop {
+    background:
+        radial-gradient(ellipse 75% 65% at 100% -8%, #487aff 0%, #103cba 28%, transparent 75%),
+        radial-gradient(ellipse 44% 65% at 0% 85%, #071e64, transparent 80%),
+        radial-gradient(ellipse 65% 48% at 32% -14%, #0b227b, transparent),
+        #020309;
+}
