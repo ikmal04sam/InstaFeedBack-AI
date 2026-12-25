@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\TutorTurn;
+use App\Services\EssayTutor;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+
+class TutorController extends Controller
+{
+    public function ask(Request $request, int $essay, EssayTutor $tutor): RedirectResponse
+    {
+        $record = $request->user()->essays()->findOrFail($essay);
+        $question = $request->validate(['question' => ['required', 'string', 'max:600']])['question'];
+        $history = TutorTurn::recent($record->id, 3)->map->only(['question', 'answer'])->all();
+        try {
+            $reply = $tutor->reply($record, $question, $history);
+        } catch (RuntimeException $error) {
+            Log::warning('Essay tutor unavailable', ['reason' => $error->getMessage()]);
+
+            return back()->withErrors(['question' => 'The tutor could not finish answering. Your question is still here. Please retry.']);
+        }
+        TutorTurn::create(['essay_id' => $record->id, 'question' => $question, ...$reply]);
+
+        return back();
+    }
+
+    public function clear(Request $request, int $essay): RedirectResponse
+    {
+        $record = $request->user()->essays()->findOrFail($essay);
+        TutorTurn::where('essay_id', $record->id)->delete();
+
+        return back();
+    }
+}

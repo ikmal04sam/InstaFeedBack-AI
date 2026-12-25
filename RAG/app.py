@@ -1,4 +1,8 @@
 import os
+from collections import OrderedDict
+from hashlib import sha256
+from threading import Lock
+from time import monotonic
 import hmac
 import json
 
@@ -33,6 +37,31 @@ def upstream_json(url, timeout, **payload):
     except (requests.RequestException, ValueError):
         app.logger.warning("An assessment dependency could not return JSON.")
     return {}, 502
+
+
+# Keep only document excerpts under a digest for repeated questions on one draft.
+_guidance_cache = OrderedDict()
+_cache_lock = Lock()
+
+
+def review_guidance(essay):
+    key = sha256(essay.encode()).digest()
+    with _cache_lock:
+        cached = _guidance_cache.get(key)
+        if cached and monotonic() - cached[0] < 300:
+            _guidance_cache.move_to_end(key)
+            return cached[1], True
+    passages = [
+        {"source": os.path.basename(doc["source"]), "chunk": doc.get("chunk"),
+         "text": doc["text"].strip()[:450]}
+        for doc in retrieve_essay_context(essay)[:8] if doc["text"].strip()
+    ]
+    if passages:
+        with _cache_lock:
+            _guidance_cache[key] = (monotonic(), passages)
+            if len(_guidance_cache) > 32:
+                _guidance_cache.popitem(last=False)
+    return passages, False
 
 
 def guidance_passages(essay):
@@ -102,9 +131,11 @@ def assess():
     # The offline FYP evaluation command can run a matched baseline.
     use_guidance = data.get("evaluation_without_guidance") is not True
     submission.pop("writing_guidance", None)
+    passages, cache_hit = [], False
     if use_guidance:
         try:
-            guidance = guidance_passages(essay.strip())
+            passages, cache_hit = review_guidance(essay.strip())
+            guidance = [item["text"] for item in passages]
         except Exception:
             app.logger.exception("Writing guidance retrieval failed.")
             return jsonify(error="guidance_unavailable"), 503
@@ -118,6 +149,7 @@ def assess():
         json={
             "model": model,
             "stream": False,
+            "keep_alive": "10m",
             "format": schema,
             "options": options,
             "messages": [system, {"role": "user", "content": json.dumps(submission, ensure_ascii=False)}],
@@ -128,7 +160,9 @@ def assess():
     if not 200 <= status < 300:
         return jsonify(error="ollama_unavailable", upstream_status=status), 502
 
-    return jsonify({**result, "rag_used": use_guidance})
+    return jsonify({**result, "rag_used": use_guidance, "guidance_cache_hit": cache_hit,
+                    "references": [{"source": item["source"], "chunk": item["chunk"],
+                                    "excerpt": item["text"][:180]} for item in passages]})
 
 
 

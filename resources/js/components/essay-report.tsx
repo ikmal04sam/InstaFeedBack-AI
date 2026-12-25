@@ -3,6 +3,7 @@ import { PencilLine, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CompareDrafts, ManageEssay, RateReview } from './essay-actions';
 import { EssayEditor } from './essay-editor';
+import { EssayTutor, GuidanceList } from './essay-tutor';
 import { panel, primary, reviewUrl, scaleName, secondary, type EssayResult, type Issue, type Previous } from './essay-types';
 
 function Notes({ title, items }: { title: string; items?: string[] }) {
@@ -31,7 +32,7 @@ function positioned(issue: Issue, content: string): issue is Issue & { offset: n
         content.slice(offset, offset + length) === text
     );
 }
-const topics = ['Overview', 'Grammar', 'Vocabulary', 'Structure'];
+const topics = ['Overview', 'Grammar', 'Vocabulary', 'Structure', 'AI tutor'];
 export function EssayReport({ essay, previous }: { essay: EssayResult; previous?: Previous | null }) {
     const { analysis, content } = essay;
     const { rubric, cefr, grammar, vocabulary, structure, task_review } = analysis;
@@ -101,6 +102,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                     <h2 className="text-2xl font-semibold">{essay.title}</h2>
                     <p className="text-muted-foreground mt-1 text-sm">
                         {essay.created_at} · {essay.word_count} words · {essay.sentence_count} sentences
+                        {essay.review_ms ? ' · Reviewed in ' + Math.ceil(essay.review_ms / 1000) + 's' : ''}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
@@ -221,6 +223,9 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                             </button>
                         ))}
                     </div>
+                    <div className={topic === 'AI tutor' ? 'print:hidden' : 'hidden'}>
+                        <EssayTutor essay={essay} />
+                    </div>
                     <div className={visible('Overview')}>
                         <h3 className="font-semibold">What to improve next</h3>
                         {essay.suggestions.map((tip, i) => (
@@ -232,6 +237,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                             </div>
                         ))}
                         <Notes title="Overall feedback" items={essay.feedback} />
+                        <GuidanceList items={analysis.references} />
                         {rubric &&
                             Object.values(rubric.components).map((c) => <Notes key={c.name} title={c.name + ' · ' + c.band} items={[c.feedback]} />)}
                         {task_review && (

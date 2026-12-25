@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\EssayController;
+use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\TutorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -9,7 +11,11 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
+    Route::post('practice', [PracticeController::class, 'answer'])->middleware('throttle:40,1')->name('practice.answer');
+    Route::patch('practice/goal', [PracticeController::class, 'goal'])->name('practice.goal');
     Route::get('dashboard', [EssayController::class, 'index'])->name('dashboard');
+    Route::post('essays/{essay}/tutor', [TutorController::class, 'ask'])->whereNumber('essay')->middleware('throttle:10,1')->name('tutor.ask');
+    Route::delete('essays/{essay}/tutor', [TutorController::class, 'clear'])->whereNumber('essay')->name('tutor.clear');
     Route::patch('essays/{essay}', [EssayController::class, 'update'])->whereNumber('essay')->name('essays.update');
     Route::delete('essays/{essay}', [EssayController::class, 'destroy'])->whereNumber('essay')->name('essays.destroy');
     Route::post('reviews/{id}/retry', [EssayController::class, 'retry'])->whereNumber('id')->name('reviews.retry');

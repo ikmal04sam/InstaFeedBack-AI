@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { panel, reviewUrl, secondary } from './essay-types';
+import { WritingQuiz, type Quiz } from './writing-quiz';
 
 export type Run = { id: number; state: 'checking' | 'assessing' | 'queued' | 'failed'; stale: boolean; title: string };
 const steps = {
@@ -63,6 +64,7 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
 }
 
 export type Insights = {
+    practice: Quiz;
     history: { id: number; date: string; rate: number }[];
     components: { name: string; mean: number }[];
     patterns: {
@@ -76,101 +78,109 @@ export type Insights = {
 };
 export function WritingPractice({ insights }: { insights: Insights }) {
     const { history, patterns, components } = insights;
-    if (!history.length) return null;
+    if (!history.length) return <WritingQuiz quiz={insights.practice} />;
     return (
-        <section className={panel + ' space-y-5'}>
-            <h2 className="text-xl font-semibold">Your practice plan</h2>
-            <p className="text-muted-foreground text-sm">
-                Based on {history.length} recent {history.length === 1 ? 'review' : 'reviews'} on this scale. Flags are possible issues per 100 words.
-                Select any count to open that essay.
-            </p>
-            <div className="grid gap-4 sm:grid-cols-3">
-                {components.map((c) => (
-                    <div key={c.name}>
-                        <div className="flex justify-between gap-2 text-sm">
-                            <span>{c.name}</span>
-                            <strong>{c.mean}/20</strong>
+        <>
+            <section className={panel + ' space-y-5'}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-semibold">Your practice plan</h2>
+                    <a href="#practice" className={secondary}>
+                        Start practice
+                    </a>
+                </div>
+                <p className="text-muted-foreground text-sm">
+                    Based on {history.length} recent {history.length === 1 ? 'review' : 'reviews'} on this scale. Flags are possible issues per 100
+                    words. Select any count to open that essay.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                    {components.map((c) => (
+                        <div key={c.name}>
+                            <div className="flex justify-between gap-2 text-sm">
+                                <span>{c.name}</span>
+                                <strong>{c.mean}/20</strong>
+                            </div>
+                            <div className="bg-muted mt-2 h-2 rounded-full">
+                                <div className="h-full rounded-full bg-teal-500" style={{ width: c.mean * 5 + '%' }} />
+                            </div>
                         </div>
-                        <div className="bg-muted mt-2 h-2 rounded-full">
-                            <div className="h-full rounded-full bg-teal-500" style={{ width: c.mean * 5 + '%' }} />
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <div className="overflow-x-auto">
-                <table className="w-full border-separate border-spacing-1 text-sm">
-                    <caption className="sr-only">Grammar flags per 100 words, oldest to newest</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" className="text-left">
-                                Flags / 100 words
-                            </th>
-                            {history.map((h, i) => (
-                                <th key={h.id} scope="col" className="min-w-16">
-                                    {h.date}
-                                    <span className="block text-xs font-normal">#{i + 1}</span>
+                    ))}
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full border-separate border-spacing-1 text-sm">
+                        <caption className="sr-only">Grammar flags per 100 words, oldest to newest</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" className="text-left">
+                                    Flags / 100 words
                                 </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {[{ rule: 'total', label: 'All flags', rates: history.map((h) => h.rate) }, ...patterns].map((row) => (
-                            <tr key={row.rule}>
-                                <th className="text-left font-medium" scope="row">
-                                    {row.label}
-                                </th>
-                                {row.rates.map((rate, i) => (
-                                    <td key={history[i].id}>
-                                        <Link
-                                            href={reviewUrl(history[i].id)}
-                                            className={
-                                                'block rounded-lg p-2 text-center tabular-nums hover:underline ' +
-                                                (rate === 0
-                                                    ? 'bg-muted'
-                                                    : rate < 2
-                                                      ? 'bg-sky-100 text-sky-950'
-                                                      : rate < 5
-                                                        ? 'bg-blue-200 text-blue-950'
-                                                        : 'bg-blue-700 text-white')
-                                            }
-                                        >
-                                            {rate}
-                                        </Link>
-                                    </td>
+                                {history.map((h, i) => (
+                                    <th key={h.id} scope="col" className="min-w-16">
+                                        {h.date}
+                                        <span className="block text-xs font-normal">#{i + 1}</span>
+                                    </th>
                                 ))}
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            {!patterns.length && (
-                <p className="text-sm">When the same rule is flagged in two or more reviews, you’ll see a practice exercise here.</p>
-            )}
-            <div className="grid gap-4 lg:grid-cols-3">
-                {patterns.map((p, i) => (
-                    <article key={p.rule} className="space-y-3 rounded-xl border p-4 text-sm leading-6 [overflow-wrap:anywhere]">
-                        <h3 className="font-semibold">
-                            {i + 1}. {p.label}
-                        </h3>
-                        <p className="text-muted-foreground text-xs">
-                            {p.rule} · {p.reviews} reviews
-                        </p>
-                        <blockquote className="border-l-2 border-blue-500 pl-3">
-                            {p.example.text && (
-                                <strong>
-                                    {p.example.text}
-                                    {p.example.replacement ? ' → ' + p.example.replacement : ''}
-                                </strong>
-                            )}
-                            <p>{p.example.message}</p>
-                        </blockquote>
-                        <p>{p.exercise}</p>
-                        <Link className="underline" href={reviewUrl(p.example.id)}>
-                            View in context
-                        </Link>
-                    </article>
-                ))}
-            </div>
-        </section>
+                        </thead>
+                        <tbody>
+                            {[{ rule: 'total', label: 'All flags', rates: history.map((h) => h.rate) }, ...patterns].map((row) => (
+                                <tr key={row.rule}>
+                                    <th className="text-left font-medium" scope="row">
+                                        {row.label}
+                                    </th>
+                                    {row.rates.map((rate, i) => (
+                                        <td key={history[i].id}>
+                                            <Link
+                                                href={reviewUrl(history[i].id)}
+                                                className={
+                                                    'block rounded-lg p-2 text-center tabular-nums hover:underline ' +
+                                                    (rate === 0
+                                                        ? 'bg-muted'
+                                                        : rate < 2
+                                                          ? 'bg-sky-100 text-sky-950'
+                                                          : rate < 5
+                                                            ? 'bg-blue-200 text-blue-950'
+                                                            : 'bg-blue-700 text-white')
+                                                }
+                                            >
+                                                {rate}
+                                            </Link>
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {!patterns.length && (
+                    <p className="text-sm">When the same rule is flagged in two or more reviews, you’ll see a practice exercise here.</p>
+                )}
+                <div className="grid gap-4 lg:grid-cols-3">
+                    {patterns.map((p, i) => (
+                        <article key={p.rule} className="space-y-3 rounded-xl border p-4 text-sm leading-6 [overflow-wrap:anywhere]">
+                            <h3 className="font-semibold">
+                                {i + 1}. {p.label}
+                            </h3>
+                            <p className="text-muted-foreground text-xs">
+                                {p.rule} · {p.reviews} reviews
+                            </p>
+                            <blockquote className="border-l-2 border-blue-500 pl-3">
+                                {p.example.text && (
+                                    <strong>
+                                        {p.example.text}
+                                        {p.example.replacement ? ' → ' + p.example.replacement : ''}
+                                    </strong>
+                                )}
+                                <p>{p.example.message}</p>
+                            </blockquote>
+                            <p>{p.exercise}</p>
+                            <Link className="underline" href={reviewUrl(p.example.id)}>
+                                View in context
+                            </Link>
+                        </article>
+                    ))}
+                </div>
+            </section>
+            <WritingQuiz quiz={insights.practice} />
+        </>
     );
 }

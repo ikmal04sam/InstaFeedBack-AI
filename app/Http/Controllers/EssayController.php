@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ReviewEssay;
 use App\Models\Essay;
 use App\Models\ReviewRun;
+use App\Models\TutorTurn;
 use App\Services\OllamaEssayEvaluator;
 use App\Services\WritingInsights;
 use Illuminate\Http\JsonResponse;
@@ -238,6 +239,8 @@ class EssayController extends Controller
             'score_max' => $essay->score_max,
             'score_percentage' => round($essay->score / $essay->score_max * 100, 1),
             'level' => $essay->level,
+            'conversation' => TutorTurn::recent($essay->id),
+            'review_ms' => $essay->review_ms,
             'rating' => $essay->rating,
             'rating_note' => $essay->rating_note,
             'analysis' => $essay->analysis,

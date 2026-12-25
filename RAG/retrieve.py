@@ -43,6 +43,7 @@ def retrieve_batch(queries, top_k=TOP_K):
             {
                 "text": text,
                 "source": results["metadatas"][i][j]["source"],
+                "chunk": results["metadatas"][i][j].get("chunk"),
                 "distance": results["distances"][i][j],
             }
             for j, text in enumerate(documents)

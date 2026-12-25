@@ -144,6 +144,8 @@ class OllamaEssayEvaluator
                 ],
                 'structure' => ['feedback' => $result['structure_feedback']],
                 'rag_used' => $withGuidance,
+                'references' => $withGuidance ? $this->ragService->references($response) : [],
+                'guidance_cache_hit' => $response->json('guidance_cache_hit') === true,
                 'suggestion_evidence' => $evidence,
             ],
             'feedback' => $result['feedback'],

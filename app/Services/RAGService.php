@@ -26,6 +26,27 @@ class RAGService
         ], (int) config('services.rag.timeout', 410));
     }
 
+    public function references(Response $response): array
+    {
+        $items = $response->json('references');
+        if (! is_array($items)) {
+            return [];
+        }
+        $references = [];
+        foreach (array_slice($items, 0, 8) as $item) {
+            if (! is_string($item['source'] ?? null) || ! is_string($item['excerpt'] ?? null)) {
+                continue;
+            }
+            $references[] = [
+                'source' => mb_substr(basename(str_replace('\\', '/', $item['source'])), 0, 120),
+                'chunk' => is_int($item['chunk'] ?? null) ? $item['chunk'] : null,
+                'excerpt' => mb_substr($item['excerpt'], 0, 180),
+            ];
+        }
+
+        return $references;
+    }
+
     private function post(string $path, array $payload, int $timeout): Response
     {
         $key = config('services.rag.key');

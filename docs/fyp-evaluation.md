@@ -4,6 +4,8 @@
 
 Use the project root. Start Ollama, LanguageTool and Flask as described in [the setup guide](ollama.md). Use the Python installation that has Flask, requests, ollama and chromadb. Restart Flask after updating the retrieval code. On a new installation, run `php artisan migrate` and `npm ci` before `composer run dev`. The dev script includes the queue listener. For a separate worker, use `php artisan queue:work --tries=1 --timeout=540` with the database queue. Keep DB_QUEUE_RETRY_AFTER larger than the worker timeout. The project default is 600 seconds.
 
+After starting the updated Flask service and before presenting, run `php artisan writing:check`. This command submits a fixed test sentence to the grammar service and makes two small model calls. It checks for passages and reports whether the second retrieval used the cache. It creates no essay record. A successful check does not measure the time needed to mark a full essay. Measure cold and warm assessment times separately.
+
 1. Open New essay. Import a small text-based PDF, DOCX or TXT file. Check line breaks and punctuation. Scanned PDFs need transcription. Files are read locally. Only the form text is submitted. The limit is 5 MB, 30 PDF pages and 15,000 essay characters.
 2. Refresh the same tab to demonstrate draft recovery. Drafts are isolated by account and original essay in browser session storage. Discard changes on shared machines. Closing the tab can lose unsent edits.
 3. Submit with a question for a score out of 60 or without one for a score out of 40. Leave background review off if there is no worker. With it selected, move to history while the worker runs. If a submission is waiting, choose **Review here now** to process it in the current tab. Pending drafts are encrypted in the database. A failed draft stays available for retry or discard. Discard prevents saving a result but an already running inference can finish.
@@ -11,6 +13,16 @@ Use the project root. Start Ollama, LanguageTool and Flask as described in [the 
 5. Apply a correction, revise the essay and submit again. Open Compare both drafts. A changed question or rubric suppresses mark differences. Previous versions remain accessible unless deleted.
 6. Open the dashboard. Select the same marking scale. The practice panel considers the latest six submissions on that scale with usable word counts and grammar data. A LanguageTool rule must appear on at least two submissions. The top three rules are ranked by number of affected reviews and then sum of rates. Rates are flags × 100 / word count. Different drafts of the same text count as separate reviews. Flags are suggestions for inspection and can include false positives.
 7. Rate usefulness from 1 to 5 and record a specific inaccuracy if appropriate. These are subjective ratings. They do not measure scoring agreement.
+
+## Demonstrate the tutor and exercises
+
+1. Open an assessed draft in Review history. Select **AI tutor** and ask “Which change would improve my organisation, and why?” Check the answer against the draft, then ask a follow-up. Point out that the recorded marks stay unchanged.
+2. Expand **Retrieved guidance** under a reply or in the assessment overview. The source filename and passage number identify an indexed text chunk. Each excerpt is the opening of a passage supplied to the model. Retrieval alone cannot show that the model relied on it. Older reports may lack references.
+3. Select **Clear chat** if you want to remove the entire discussion. The report shows the most recent 20 exchanges. The model receives at most the last three as context. The database encrypts questions and replies. Deleting the original essay removes its conversation.
+4. Open **Grammar practice** on the dashboard. Without a recurring rule, the quiz draws from all 21 questions. When the same rule appears across reviews, the selected scale determines the priority topics. The app uses a fixed question bank, selects the least attempted topics and questions, and grades answers on the server. Check an answer and read the explanation. Demonstrate an incorrect answer as well.
+5. Set a weekly target of 1 to 50 answers. Every submitted answer counts towards the goal, while accuracy is shown separately. Weekly totals reset at midnight on Monday in Malaysia. All-time results span marking scales. Repeat attempts on this small bank can reflect memorisation.
+
+For retrieval, the Flask process caches up to 32 sets of document passages keyed by a digest of the draft. Cached passages can be reused for five minutes. Restart Flask after replacing the index. Ollama receives a ten-minute model keep-alive request. Hardware and memory pressure can affect residency.
 
 ## Research question
 
@@ -32,6 +44,22 @@ Each case runs twice. Both conditions use the same question, model, rubric, gram
 
 Record the Git revision, model digest, embedding model, retrieval corpus version, LanguageTool version, hardware and run date separately. Repeat with the same cases to inspect variability. Keep private files out of the repository.
 
+### Check scoring consistency and grammar detection
+
+For a repeated comparison, run the following command with a fresh output name.
+
+```powershell
+php artisan writing:evaluate storage/app/private/cases.json storage/app/private/repeated-01.json --repeats=3
+```
+
+Choose 1 to 20 repeats. Three repeats make six assessments per essay. The command alternates condition order across cases and repeats. It logs retrieval cache hits, per-condition elapsed time and failures. A pair contributes to score metrics only when both assessments succeed. Report the distinct essay count and the paired attempt count separately. Repeats from one writer are correlated.
+
+- RMSE is the square root of mean squared error in marks. It gives larger disagreements more weight than MAE.
+- Quadratic weighted kappa compares observed squared differences with expected differences under independent rating distributions. It is unavailable with fewer than two distinct paired cases or zero expected disagreement.
+- Within-case sample standard deviation uses at least two completed pairs for that essay. Lower values indicate more consistent scoring. A consistent result can still disagree with the teacher.
+- To evaluate grammar, add a `grammar` array to each independently annotated input. For example, `"grammar": [{"offset": 15, "length": 5}]` marks the five letters in “gives” in the synthetic fixture. Count UTF-16 units from zero after trimming the essay. An empty list means the annotator found no errors. Omit the field for unannotated cases.
+- Precision, recall and F1 use exact unique span matches from the first available successful assessment per annotated case. Grammar checking precedes retrieval in both conditions. These metrics assess detection only. Independently review the quality of suggested replacements and explanations. Undefined ratios appear as null.
+
 ### Analyse and report
 
 Report 40-mark and 60-mark samples separately. For each condition, include attempts, failures, completed pairs, mean absolute error in marks, mean signed error (AI minus teacher) and elapsed time. Positive signed error means higher AI marks. Lower mean absolute error indicates closer agreement. Compare paired absolute errors on identical cases. Report uncertainty across writers when a writer contributes multiple cases. Check component-level disagreements in the output. Blank averages mean no completed pairs. A nonzero exit may still leave a partial results file.
@@ -48,6 +76,8 @@ Use one row per participant and task. Avoid collecting names or essay text in th
 | | Locate and explain a flagged sentence | | | | |
 | | Submit a revision and find a changed mark | | | | |
 | | Identify a recurring issue and a suitable practice task | | | | |
+| | Ask the tutor a follow-up and check a retrieved passage | | | | |
+| | Answer a question and interpret the weekly goal | | | | |
 | | Find a saved review and export it | | | | |
 
 Separate usability observations, subjective ratings and scoring agreement in the report. Document unsuccessful attempts as well as successful ones.

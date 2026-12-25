@@ -1,3 +1,4 @@
+export type Guidance = { source: string; chunk: number | null; excerpt: string };
 export type Issue = { type: string; message: string; offset?: number; length?: number; text?: string; replacements?: string[] };
 export type EssayRow = {
     id: number;
@@ -15,9 +16,12 @@ export type EssayResult = EssayRow & {
     task?: string | null;
     rating: number | null;
     rating_note: string | null;
+    conversation: { id: number; answer: string; question: string; sources: Guidance[] }[];
+    review_ms: number | null;
     sentence_count: number;
     level: string;
     analysis: {
+        references?: Guidance[];
         suggestion_evidence?: (string | null)[];
         source?: string;
         model?: string;

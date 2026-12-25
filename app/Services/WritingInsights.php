@@ -54,13 +54,16 @@ class WritingInsights
             $averages[] = ['name' => $component['name'], 'mean' => round(array_sum($component['scores']) / count($component['scores']), 1)];
         }
 
-        return ['history' => $history, 'components' => $averages, 'patterns' => array_slice($patterns, 0, 3)];
+        $patterns = array_slice($patterns, 0, 3);
+
+        return ['history' => $history, 'components' => $averages, 'patterns' => $patterns,
+            'practice' => app(PracticeSession::class)->next($writer, $patterns)];
     }
 
     private function practice(string $rule): array
     {
         return match (true) {
-            str_contains($rule, 'AGREEMENT'), str_contains($rule, 'SVA'), str_contains($rule, 'SUBJECT_VERB') => ['Subject–verb agreement', 'Underline the subject of three sentences. Change each subject from singular to plural and adjust the verb.'],
+            str_contains($rule, 'AGREEMENT'), str_contains($rule, 'SVA'), str_contains($rule, 'SUBJECT_VERB'), str_contains($rule, 'PLURAL_VERB'),str_contains($rule, 'PLURAL_SUBJECT'),str_contains($rule, 'HE_VERB') => ['Subject–verb agreement', 'Underline the subject of three sentences. Change each subject from singular to plural and adjust the verb.'],
             str_contains($rule, 'ARTICLE'), str_contains($rule, 'A_VS_AN') => ['Articles', 'Choose three nouns from your draft. Explain why each needs a, an, the or no article.'],
             str_contains($rule, 'SPELL'), str_contains($rule, 'MORFOLOGIK') => ['Spelling', 'Check the flagged word in context. Write it from memory in two new sentences, then check your spelling.'],
             str_contains($rule, 'PUNCT'),str_contains($rule, 'COMMA') => ['Punctuation', 'Read the sentence aloud. Mark its clauses and check the punctuation between them.'],
