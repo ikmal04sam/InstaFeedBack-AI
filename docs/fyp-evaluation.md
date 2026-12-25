@@ -113,3 +113,55 @@ One synthetic case from `tests/Fixtures/writing-smoke.json` ran through an isola
 | muet-grader:latest | 212.718 s | 158.487 s |
 
 The first call may include model loading. Cache state and run order were uncontrolled. These observations cannot isolate retrieval overhead, estimate typical latency or establish which grader is more accurate. Memory use was not measured.
+
+## ELLIPSE rank comparison
+
+Use this pilot for a cross-rubric test of relative ordering. For the original human ratings, cite Crossley et al. (2023), [Measuring second language proficiency using the English Language Learner Insight, Proficiency and Skills Evaluation (ELLIPSE) Corpus](https://benjamins.com/catalog/ijlcr.22026.cro). The [authors’ training split](https://github.com/scrosseye/ELLIPSE-Corpus) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The pilot selects a subset, retains the original text and ratings, drops demographic fields and adds model scores.
+
+1. Put the unmodified `ELLIPSE_Final_github_train.csv` in `storage/app/private`. Run `python RAG/prepare_ellipse.py` to generate or verify the pilot. Keep the full dataset and pilot outside version control.
+2. Start the services in the setup guide. Run `php artisan writing:ellipse` at the project root. This uses the configured model, LanguageTool, retrieval and the normal assessment validators. Only essay text enters the assessment pipeline. No student account or submission is created.
+3. Refresh **Administration** to see the default pilot progress. Completed results are available there or in `storage/app/private/ellipse-pilot`. Open `report.html` for charts and use browser print to save a PDF. Use `results.csv` for individual scores and ranks or `results.json` for metadata and attempt history. The reported elapsed time covers all attempts for each case.
+4. After interruption rerun the same command. It skips all recorded cases. Use `--retry-failed` to retry failures once and retain attempt history. Use `--report-only` to export available results without inference while the run is stopped. To start a separate experiment specify a fresh directory name such as `--run=ellipse-repeat-02`. Only the default run appears on the dashboard. Keep model weights, code, retrieval corpus and settings fixed when resuming. The command checks the input checksum, model name and rubric version.
+
+The sample includes ten texts per Overall range (1–2.5, 3–3.5, 4–5), 250–550 whitespace-separated words each and distinct topics within each group. The Python random seed is 20261225. Topic labels are insufficient to grade task fulfilment. The provisional AI total combines language and organisation, each out of 20. Human Overall remains on its original 1–5 scale.
+
+Compute Spearman’s rho as Pearson correlation of ascending ranks among successful pairs, giving tied values their average rank. With fewer than two pairs or zero variance on either axis the statistic is undefined. Report exclusions, retries and failures. The stratification, small sample, different rubrics and uncertain training exposure limit generalisation. Avoid claims of MUET validity, agreement in marks or a benefit from retrieval based on this pilot.
+
+### Pilot findings on 25 December 2026
+
+Llama 3.1 8B (`llama3.1:8b`) with retrieval and rubric `uploaded_2026_11_10` returned 30 valid provisional scores in 30 attempts. The local Flask run used a copy of the 258-passage index. The input SHA-256 was `65787e5fa9a81c3c49a7d12f01d9171a6d54ffbd6a95e5137d90a9c8abd26b55`. An independent Python calculation using source Overall ratings and sums of AI component marks reproduced the exported ranks and Spearman’s ρ of **0.4562**.
+
+| ELLIPSE Overall selection group | Essays | Median AI score out of 40 | AI range |
+|---|---:|---:|---:|
+| 1–2.5 | 10 | 23 | 20–26 |
+| 3–3.5 | 10 | 26 | 23–27 |
+| 4–5 | 10 | 26 | 23–28 |
+
+Observed human scores ranged from 1.5 to 4.0. All ten upper-group essays had an Overall rating of 4.0. Human and AI rankings showed a positive association, with substantial overlap between groups. Equal middle and upper medians suggest limited separation in this sample. Further testing should include more upper-range scores and independent marking on the app’s own rubric. The median assessment took 116.8 seconds, the mean 132.5 seconds and the range 76.3–250.2 seconds. All exceeded the 60-second target.
+
+## Paired comparison of provisional grading
+
+The focused profile keeps the structured output schema in the Ollama format field and removes its duplicate from the system prompt. It asks the model to distinguish adjacent rubric bands using evidence about sustained language control and logical development. It passes up to six LanguageTool findings to the model, preserves the complete grammar report for the student and requests one item per feedback list. Task-based grading always uses the original profile. The pilot command also keeps its original profile for comparability.
+
+1. After preparing the pilot, run `python RAG/prepare_ellipse.py --holdout`. It excludes all 30 pilot IDs and trimmed texts. With seed 20261226 it selects four ratings of 1–2.5, four of 3–3.5, two of 4 and two of 4.5–5. The same length and completeness rules apply as for the pilot.
+2. Start a separate local Flask process with the normal settings and `$env:RAG_DISABLE_GUIDANCE_CACHE='1'` set in its PowerShell session. Use a separate session for normal service so student reviews keep their retrieval cache.
+3. Run `php artisan writing:compare` with Laravel pointing at that process. Both profiles use the same configured Ollama model, generation settings and retrieval index. The first profile alternates by case. The command saves a checkpoint after each attempt and skips all recorded attempts on resume, including failures. Keep settings and model weights fixed.
+4. Open **Administration → Grading comparison**, or inspect `storage/app/private/ellipse-comparison`. Run `php artisan writing:compare --report-only` to rebuild the three exports after completion. For an independent replication use a clean workspace with the same dataset and versions. Preserve the original results.
+
+Compare the two profiles on complete pairs only. Separately count failed runs. The score range is descriptive and does not by itself show better ranking. Assess evidence coverage relative to the number of suggestions. A brief output may trade breadth for speed. Cache misses do not guarantee identical hardware conditions or model residency. Small sample size and deliberately balanced human ratings limit generalisation. Do not compare the new correlation directly with the previous pilot to claim improvement.
+
+### Paired results on 25 December 2026
+
+The holdout checksum was `809ad2be9c5499b1280261fc70bedee1ee4169cd1e1832267ea6ec0b79f7cd79`. An independent Python calculation verified all 12 human ratings against the authors’ training CSV, recomputed the AI totals from their component marks and reproduced the median times and correlations. All 36 assessments completed. Each used Llama 3.1 8B, the same 258-passage index and zero guidance cache hits.
+
+| Profile | Spearman’s ρ | Distinct marks | Median seconds | Mean seconds | Under 60 seconds | Exact excerpts / suggestions |
+|---|---:|---:|---:|---:|---:|---:|
+| Original | 0.782 | 5 | 113.4 | 113.6 | 0/12 | 17/34 |
+| Focused | 0.518 | 4 | 66.4 | 67.1 | 1/12 | 10/12 |
+| Brief follow-up | 0.731 | 5 | 99.5 | 109.1 | 0/12 | 7/12 |
+
+Focused grading was faster for all 12 pairs, with a 41.4% reduction in median time and poorer agreement with human ranking. It produced marks from 18 to 27, compared with 20 to 28 originally. The wider range coincided with fewer distinct scores. This experiment did not demonstrate improved discrimination. The median target of under 60 seconds remains unmet.
+
+After observing the focused results, a separate exploratory run reused the 12 recorded original assessments. Run `php artisan writing:compare --brief` after the paired comparison to reproduce this design. The brief profile keeps the original system prompt and grammar evidence, restricting only the structured output to one item per feedback list. It was faster in six pairs. Its median was 12.3% lower, with a median within-pair saving of 6.8 seconds. Its later run time and reuse of the same sample limit direct inference. See **Administration → Brief feedback follow-up** or `storage/app/private/ellipse-brief`.
+
+The normal provisional profile remains `original`. To test a particular profile, set `OLLAMA_PROVISIONAL_PROFILE` to `original`, `focused` or `brief` and restart any long-running queue workers after refreshing cached configuration. Full task scoring always uses the original profile. The comparison command explicitly selects its profiles regardless of that setting.

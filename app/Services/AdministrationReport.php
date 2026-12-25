@@ -64,6 +64,9 @@ class AdministrationReport
         $queue = ReviewRun::where('state', '!=', 'completed')->selectRaw('state,count(*) as amount')->groupBy('state')->pluck('amount', 'state');
 
         return [
+            'brief' => app(GradingComparison::class)->published(true),
+            'comparison' => app(GradingComparison::class)->published(),
+            'ellipse' => app(EllipseReport::class)->progress(),
             'days' => $days, 'daily' => array_values($daily), 'totals' => $totals,
             'users' => User::count(), 'essays' => Essay::count(),
             'ratings' => Essay::where('created_at', '>=', $since)->whereNotNull('rating')->selectRaw('rating,count(*) as amount')->groupBy('rating')->pluck('amount', 'rating'),

@@ -14,6 +14,9 @@ Route::get('/', function () {
 Route::middleware(['auth'])->group(function () {
     Route::middleware('can:view-administration')->group(function () {
         Route::get('admin', [AdministrationController::class, 'index'])->name('admin.index');
+        Route::get('admin/brief/{format}', [AdministrationController::class, 'brief'])->whereIn('format', ['html', 'csv', 'json'])->name('admin.brief');
+        Route::get('admin/comparison/{format}', [AdministrationController::class, 'comparison'])->whereIn('format', ['html', 'csv', 'json'])->name('admin.comparison');
+        Route::get('admin/ellipse/{format}', [AdministrationController::class, 'ellipse'])->whereIn('format', ['html', 'csv', 'json'])->name('admin.ellipse');
         Route::get('admin/export', [AdministrationController::class, 'export'])->name('admin.export');
     });
     Route::post('practice', [PracticeController::class, 'answer'])->middleware('throttle:40,1')->name('practice.answer');

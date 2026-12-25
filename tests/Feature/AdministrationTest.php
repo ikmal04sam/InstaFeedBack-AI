@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use App\Services\AssessmentMonitor;
 use App\Services\FeedbackChecks;
@@ -11,18 +12,18 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('administration pages and downloads require a server granted role', function () {
     $user = User::factory()->create();
     $user->fill(['is_admin' => true])->save();
-    foreach (['/admin', '/admin/export'] as $url) {
+    foreach (['/admin', '/admin/export', '/admin/ellipse/html', '/admin/ellipse/csv', '/admin/ellipse/json', '/admin/comparison/html', '/admin/comparison/json', '/admin/comparison/csv', '/admin/brief/html', '/admin/brief/csv', '/admin/brief/json'] as $url) {
         $this->get($url)->assertRedirect(route('login'));
     }
     $this->actingAs($user->fresh());
-    foreach (['/admin', '/admin/export'] as $url) {
+    foreach (['/admin', '/admin/export', '/admin/ellipse/html', '/admin/ellipse/csv', '/admin/ellipse/json', '/admin/comparison/html', '/admin/comparison/json', '/admin/comparison/csv', '/admin/brief/html', '/admin/brief/csv', '/admin/brief/json'] as $url) {
         $this->get($url)->assertForbidden();
     }
     $this->artisan('admin:access', ['email' => $user->email])->assertSuccessful();
     $this->actingAs($user->fresh())->get('/admin?days=999')->assertInertia(fn (Assert $page) => $page
         ->component('administration')->where('report.days', 30)->where('report.users', 1)->where('report.since', null)->missing('health'));
     config(['services.rag.key' => '']);
-    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'administration', 'X-Inertia-Partial-Data' => 'health'])
+    $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()), 'X-Inertia-Partial-Component' => 'administration', 'X-Inertia-Partial-Data' => 'health'])
         ->get('/admin')->assertOk()->assertJsonPath('props.health.flask', 'unconfigured');
     $this->flushHeaders();
     $this->artisan('admin:access', ['email' => $user->email, '--revoke' => true])->assertSuccessful();

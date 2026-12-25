@@ -8,6 +8,7 @@ return [
     ],
 
     'ollama' => [
+        'provisional' => env('OLLAMA_PROVISIONAL_PROFILE', 'original'),
         'model' => env('OLLAMA_MODEL', 'llama3.1:8b'),
         'timeout' => (int) env('OLLAMA_TIMEOUT', 300),
     ],

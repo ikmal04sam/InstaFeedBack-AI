@@ -46,9 +46,10 @@ _cache_lock = Lock()
 
 
 def review_guidance(essay):
+    cache_enabled = os.getenv("RAG_DISABLE_GUIDANCE_CACHE") != "1"
     key = sha256(essay.encode()).digest()
     with _cache_lock:
-        cached = _guidance_cache.get(key)
+        cached = _guidance_cache.get(key) if cache_enabled else None
         if cached and monotonic() - cached[0] < 300:
             _guidance_cache.move_to_end(key)
             return cached[1], True
@@ -57,7 +58,7 @@ def review_guidance(essay):
          "distance": float(doc["distance"]), "text": doc["text"].strip()[:450]}
         for doc in retrieve_essay_context(essay)[:8] if doc["text"].strip() and doc["distance"] < 1.0
     ]
-    if passages:
+    if passages and cache_enabled:
         with _cache_lock:
             _guidance_cache[key] = (monotonic(), passages)
             if len(_guidance_cache) > 32:

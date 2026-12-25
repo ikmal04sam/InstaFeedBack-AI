@@ -22,7 +22,11 @@ type Counts = Record<
     | 'cache_hits',
     number
 >;
+type ProfileStats = { rho: number | null; median_ms: number | null; under_minute: number; failed: number };
 type Report = {
+    brief?: { paired: number; brief: ProfileStats } | null;
+    comparison?: { paired: number; total: number; original: ProfileStats; focused: ProfileStats } | null;
+    ellipse?: { processed: number; ready: boolean; rho: number | null; paired: number | null } | null;
     days: number;
     users: number;
     essays: number;
@@ -256,6 +260,111 @@ export default function Administration({ report, health }: { report: Report; hea
                         ])}
                     </section>
                 </div>
+                {report.ellipse && (
+                    <section className={panel}>
+                        <h2 className="text-lg font-semibold">ELLIPSE research pilot</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Independent study of 30 essays across three proficiency groups. Dashboard dates do not affect this comparison.
+                        </p>
+                        {report.ellipse.ready ? (
+                            <>
+                                <p className="my-4 font-medium">
+                                    Spearman’s ρ {report.ellipse.rho?.toFixed(3) ?? 'undefined'} · {report.ellipse.paired} of 30 paired essays
+                                </p>
+                                <p className="mb-4 text-sm">
+                                    This measures how similarly the two systems rank essays on different scales. It cannot establish MUET scoring
+                                    accuracy.
+                                </p>
+                                <div className="flex flex-wrap gap-3">
+                                    <a
+                                        className={primary}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        href={route('admin.ellipse', { format: 'html' })}
+                                    >
+                                        View charts and results
+                                    </a>
+                                    {['csv', 'json'].map((format) => (
+                                        <a key={format} className={secondary} href={route('admin.ellipse', { format })}>
+                                            <Download size={16} />
+                                            Download {format.toUpperCase()}
+                                        </a>
+                                    ))}
+                                </div>
+                            </>
+                        ) : (
+                            <div className="mt-4">
+                                <p role="status">{report.ellipse.processed} of 30 cases processed. Refresh to check for new results.</p>
+                                <progress
+                                    className="mt-2 w-full accent-blue-600"
+                                    value={report.ellipse.processed}
+                                    max={30}
+                                    aria-label="Pilot cases processed"
+                                />
+                            </div>
+                        )}
+                    </section>
+                )}
+                {report.comparison && (
+                    <section className={panel}>
+                        <h2 className="text-lg font-semibold">Grading comparison</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {report.comparison.paired} of {report.comparison.total} new essays received both scores. Higher Spearman correlation means
+                            closer agreement in rank with the human ratings.
+                        </p>
+                        <div className="my-5 grid gap-4 sm:grid-cols-2">
+                            {[report.comparison.original, report.comparison.focused].map((profile, i) => (
+                                <div key={i} className="rounded-xl border p-4">
+                                    <h3 className="font-semibold">{i === 0 ? 'Original' : 'Focused'}</h3>
+                                    {list([
+                                        ['Spearman’s ρ', profile.rho?.toFixed(3) ?? 'Undefined'],
+                                        ['Median grading time', profile.median_ms === null ? '—' : (profile.median_ms / 1000).toFixed(1) + ' s'],
+                                        ['Under 60 seconds', profile.under_minute],
+                                        ['Failed assessments', profile.failed],
+                                    ])}
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                            <a className={primary} target="_blank" rel="noopener noreferrer" href={route('admin.comparison', { format: 'html' })}>
+                                View paired results
+                            </a>
+                            {['csv', 'json'].map((format) => (
+                                <a key={format} className={secondary} href={route('admin.comparison', { format })}>
+                                    <Download size={16} />
+                                    Download {format.toUpperCase()}
+                                </a>
+                            ))}
+                        </div>
+                    </section>
+                )}
+                {report.brief && (
+                    <section className={panel}>
+                        <h2 className="text-lg font-semibold">Brief feedback follow-up</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            The same {report.brief.paired} pairs were compared again using the original grading prompt and shorter feedback lists.
+                            Original results were reused.
+                        </p>
+                        {list([
+                            ['Spearman’s ρ', report.brief.brief.rho?.toFixed(3) ?? 'Undefined'],
+                            [
+                                'Median grading time',
+                                report.brief.brief.median_ms === null ? '—' : (report.brief.brief.median_ms / 1000).toFixed(1) + ' s',
+                            ],
+                        ])}
+                        <div className="mt-4 flex flex-wrap gap-3">
+                            <a className={primary} target="_blank" rel="noopener noreferrer" href={route('admin.brief', { format: 'html' })}>
+                                View follow-up
+                            </a>
+                            {['csv', 'json'].map((format) => (
+                                <a key={format} className={secondary} href={route('admin.brief', { format })}>
+                                    <Download size={16} />
+                                    Download {format.toUpperCase()}
+                                </a>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </main>
         </AppLayout>
     );
