@@ -14,6 +14,8 @@ class Essay extends Model
 
     protected $fillable = [
         'user_id',
+        'title',
+        'revision_of',
         'content',
         'task',
         'word_count',

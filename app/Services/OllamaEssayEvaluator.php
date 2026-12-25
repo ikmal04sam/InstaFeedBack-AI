@@ -14,7 +14,7 @@ class OllamaEssayEvaluator
     ) {}
 
     /** @return array<string, mixed> */
-    public function analyze(string $essay, ?string $task = null): array
+    public function analyze(string $essay, ?string $task = null, ?callable $onGrammarChecked = null): array
     {
         $task = filled($task) ? trim($task) : null;
         $hasTask = $task !== null;
@@ -29,6 +29,9 @@ class OllamaEssayEvaluator
             + 25
         );
         $grammar = $this->grammarChecker->check($essay);
+        if ($onGrammarChecked) {
+            $onGrammarChecked();
+        }
         $grammarEvidence = [
             'language' => $grammar['language'],
             'issue_count' => $grammar['issue_count'],

@@ -1,26 +1,10 @@
-﻿import { Brand } from '@/components/brand';
+import { Brand } from '@/components/brand';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ChartNoAxesCombined, FilePenLine, LayoutDashboard, LogIn } from 'lucide-react';
+import { ArrowRight, FilePenLine, LayoutDashboard, LogIn } from 'lucide-react';
 
 export default function HomePage() {
     const { auth } = usePage<SharedData>().props;
-    const actions = [
-        {
-            icon: FilePenLine,
-            title: auth.user ? 'Review a new essay' : 'Get your first review',
-            description: 'Paste your essay and add the assignment prompt to see how well you answered it.',
-            label: auth.user ? 'Start a review' : 'Create an account',
-            href: auth.user ? route('dashboard', { section: 'essay-review' }) : route('register'),
-        },
-        {
-            icon: ChartNoAxesCombined,
-            title: 'Revisit past feedback',
-            description: 'Read your saved reviews and compare scores across essays to track your progress.',
-            label: auth.user ? 'View review history' : 'Log in to your dashboard',
-            href: auth.user ? route('dashboard', { section: 'history' }) : route('login'),
-        },
-    ];
 
     return (
         <div className="writing-backdrop min-h-svh text-white">
@@ -46,26 +30,32 @@ export default function HomePage() {
                     Get AI feedback on your grammar, vocabulary and structure, with suggestions for your next draft.
                 </p>
                 <div className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-14 lg:gap-7">
-                    {actions.map(({ icon: Icon, title, description, label, href }, index) => (
+                    <section className="flex flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/5 px-6 py-8 sm:p-10">
+                        <FilePenLine aria-hidden className="text-blue-400" size={32} />
+                        <h2 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">Review your essay</h2>
+                        <p className="mt-4 max-w-sm pb-7 leading-7 text-balance text-slate-300">
+                            Paste your draft and add the assignment question for a full assessment.
+                        </p>
                         <Link
-                            key={title}
-                            href={href}
-                            className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-white/10 bg-linear-to-b from-white/[0.045] to-blue-950/30 px-6 py-8 transition hover:border-white/30 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 sm:p-10"
+                            className="inline-flex items-center gap-3 rounded-full bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700"
+                            href={auth.user ? route('dashboard', { section: 'essay-review' }) : route('register')}
                         >
-                            <span
-                                className={`absolute inset-x-1/4 top-0 h-px bg-linear-to-r from-transparent to-transparent ${index ? 'via-teal-300' : 'via-blue-400'}`}
-                            />
-                            <Icon aria-hidden className={index ? 'text-teal-300' : 'text-blue-400'} size={32} strokeWidth={1.6} />
-                            <h2 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>
-                            <p className="mt-4 max-w-sm pb-7 leading-7 text-balance text-slate-300">{description}</p>
-                            <span
-                                className={`mt-auto inline-flex items-center gap-3 rounded-full px-6 py-3 font-semibold ${index ? 'bg-teal-300 text-slate-950' : 'bg-blue-600 text-white'}`}
-                            >
-                                {label}
-                                <ArrowRight aria-hidden className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
-                            </span>
+                            {auth.user ? 'Start a review' : 'Create an account'}
+                            <ArrowRight size={16} />
                         </Link>
-                    ))}
+                    </section>
+                    <section className="rounded-3xl border border-white/15 bg-white/5 p-6 text-left sm:p-9">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="text-xl font-semibold">Sample feedback</h2>
+                            <strong className="text-teal-300">48 / 60</strong>
+                        </div>
+                        <p className="my-5 border-y border-white/10 py-5 text-lg leading-8">
+                            Online classes <del className="text-rose-300">gives</del> <ins className="text-teal-300">give</ins> students more time to
+                            study.
+                        </p>
+                        <p className="text-slate-300">“Classes” is plural, so use “give”. Add an example of how students use the time they save.</p>
+                        <p className="mt-5 text-sm text-blue-200">Task fulfilment 16/20 · Language 15/20 · Organisation 17/20</p>
+                    </section>
                 </div>
             </main>
         </div>

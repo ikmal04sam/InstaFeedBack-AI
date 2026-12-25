@@ -161,7 +161,36 @@
 .writing-backdrop {
     background:
         radial-gradient(ellipse 75% 65% at 100% -8%, #487aff 0%, #103cba 28%, transparent 75%),
-        radial-gradient(ellipse 44% 65% at 0% 85%, #071e64, transparent 80%),
-        radial-gradient(ellipse 65% 48% at 32% -14%, #0b227b, transparent),
+        radial-gradient(ellipse 44% 65% at 0% 85%, #071e64, transparent 80%), radial-gradient(ellipse 65% 48% at 32% -14%, #0b227b, transparent),
         #020309;
+}
+
+main:has(.essay-report),
+main:has(.writing-backdrop) {
+    min-width: 0;
+}
+
+@media print {
+    body:has(.essay-report) :is([data-side][data-state], main > header) {
+        display: none !important;
+    }
+    body:has(.essay-report) :is(#app > div, main, main > div) {
+        display: block !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    body:has(.essay-report),
+    body:has(.essay-report) * {
+        background: white !important;
+        color: black !important;
+        box-shadow: none !important;
+        border-color: #ddd !important;
+    }
+    .essay-report h3 {
+        break-after: avoid;
+    }
+    .essay-report li {
+        break-inside: avoid;
+    }
 }

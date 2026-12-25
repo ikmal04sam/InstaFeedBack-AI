@@ -231,7 +231,7 @@ test('a Flask outage blocks essay submission before assessment', function () {
         'content' => 'This essay is long enough to submit while the Flask service is offline.',
     ])->assertSessionHasErrors('content');
 
-    expect(session('errors')->first('content'))->toContain('Flask');
+    expect(session('errors')->first('content'))->toContain('Please try again')->not->toContain('Flask');
     expect(Essay::count())->toBe(0);
     Http::assertSentCount(1);
 });
@@ -282,7 +282,7 @@ test('LanguageTool failures stop evaluation and are shown without saving an essa
     $this->actingAs(User::factory()->create())->post('/essays', [
         'content' => 'This essay is long enough to submit for a grammar check.',
     ])->assertSessionHasErrors('content');
-    expect(session('errors')->first('content'))->toContain('LanguageTool');
+    expect(session('errors')->first('content'))->toContain('Please try again')->not->toContain('LanguageTool');
 
     expect(Essay::count())->toBe(0);
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/api/assess'));
@@ -383,7 +383,8 @@ test('dashboard retrieves essay history and performance summary for the user', f
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')
             ->has('essays', 2)
-            ->where('selectedEssay.id', $latestEssay->id)
+            ->where('selectedEssay', null)
+            ->where('essays.0.id', $latestEssay->id)
             ->where('dashboardSummary.total_essays', 2)
             ->where('dashboardSummary.average_score', 65)
             ->where('dashboardSummary.best_score', 75)
@@ -420,7 +421,7 @@ test('full totals use the total bands from the uploaded sheet', function (int $t
     [31, '31–40'], [40, '31–40'], [41, '41–50'], [50, '41–50'], [51, '51–60'], [60, '51–60'],
 ]);
 
-test('mixed marking schemes retain their scores and use percentages for summaries', function (bool $hasTask) {
+test('mixed marking schemes keep separate progress summaries', function (bool $hasTask) {
     $user = User::factory()->create();
     $legacy = Essay::create([
         'user_id' => $user->id, 'content' => 'A previously graded essay stays on its original scale.', 'task' => 'The previous task.',
@@ -439,14 +440,16 @@ test('mixed marking schemes retain their scores and use percentages for summarie
     ]);
 
     $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->component('dashboard')
-        ->where('selectedEssay.id', $latest->id)
-        ->where('selectedEssay.score', $hasTask ? 30 : 20)
-        ->where('selectedEssay.score_max', $hasTask ? 60 : 40)
-        ->where('selectedEssay.score_percentage', 50)
-        ->where('dashboardSummary.average_score', 65)
-        ->where('dashboardSummary.best_score', 80)
+        ->where('selectedEssay', null)
+        ->where('essays.0.id', $latest->id)
+        ->where('essays.0.score', $hasTask ? 30 : 20)
+        ->where('essays.0.score_max', $hasTask ? 60 : 40)
+        ->where('essays.0.score_percentage', 50)
+        ->where('dashboardSummary.average_score', 50)
+        ->where('dashboardSummary.best_score', 50)
         ->where('dashboardSummary.latest_score', 50)
-        ->where('dashboardSummary.progress_change', -30));
+        ->where('dashboardSummary.total_essays', 1)
+        ->where('dashboardSummary.progress_change', 0));
 
     $this->get('/dashboard?section=history&essay='.$legacy->id)->assertInertia(fn (Assert $page) => $page->component('dashboard')
         ->where('selectedEssay.score', 80)
@@ -454,3 +457,44 @@ test('mixed marking schemes retain their scores and use percentages for summarie
         ->where('selectedEssay.analysis.task_review.deduction', 10));
     expect($legacy->fresh()->score)->toBe(80);
 })->with([true, false]);
+
+test('revisions preserve the original and cannot reference another writer', function () {
+    fakeRubricEvaluation(rubricAssessment());
+    $user = User::factory()->create();
+    $draft = ['title' => 'Reading habits', 'content' => 'Daily reading gives students a chance to discover new ideas.'];
+    $this->actingAs($user)->post('/essays', $draft)->assertSessionHasNoErrors();
+    $original = Essay::firstOrFail();
+    $revision = ['revision_of' => $original->id, 'content' => $draft['content'].' Stories also introduce new vocabulary.', 'title' => 'Reading again'];
+    $this->actingAs(User::factory()->create())->post('/essays', $revision)->assertSessionHasErrors('revision_of');
+    $this->get('/dashboard?section=history&essay='.$original->id)->assertNotFound();
+    $this->actingAs($user)->post('/essays', $revision)->assertSessionHasNoErrors();
+    $this->get('/dashboard?section=essay-review&essay='.Essay::max('id'))->assertInertia(fn (Assert $page) => $page
+        ->where('previousEssay.id', $original->id)->where('previousEssay.same_rubric', true)
+        ->where('selectedEssay.title', 'Reading again'));
+    expect($original->fresh()->content)->toBe($draft['content']);
+    $this->get('/dashboard?section=essay-review')->assertInertia(fn (Assert $page) => $page->where('selectedEssay', null));
+});
+
+test('history filters and paginates without sending every report', function () {
+    $user = User::factory()->create();
+    foreach (range(1, 10) as $i) {
+        $user->essays()->create(['title' => 'Draft '.$i, 'content' => 'Essay text', 'level' => 'Good',
+            'score' => $i * 4, 'score_max' => 40, 'analysis' => [], 'feedback' => [], 'suggestions' => []]);
+    }
+    $this->actingAs($user)->get('/dashboard?section=history&page=2')->assertInertia(fn (Assert $page) => $page
+        ->has('essays', 2)->missing('essays.0.analysis')->missing('essays.0.content')->where('selectedEssay', null)->where('pagination.total', 10));
+    $this->get('/dashboard?section=history&q=draft&minimum=90&scale=40&date='.now()->toDateString())
+        ->assertInertia(fn (Assert $page) => $page->has('essays', 2)->where('essays.0.title', 'Draft 10'));
+});
+
+test('only the submitting writer sees when grammar checking has completed', function () {
+    fakeRubricEvaluation(rubricAssessment());
+    $user = User::factory()->create();
+    $token = (string) Illuminate\Support\Str::uuid();
+    $status = route('essays.status', $token);
+    $this->actingAs($user)->getJson($status)->assertExactJson(['grammar_checked' => false]);
+    $this->post('/essays', ['content' => 'Daily reading gives students a chance to discover new ideas.', 'token' => $token])
+        ->assertSessionHasNoErrors();
+    $this->getJson($status)->assertExactJson(['grammar_checked' => true]);
+    $this->actingAs(User::factory()->create())->getJson($status)->assertExactJson(['grammar_checked' => false]);
+});
