@@ -78,10 +78,10 @@ export default function Administration({ report, health }: { report: Report; hea
     return (
         <AppLayout breadcrumbs={[{ title: 'Administration', href: route('admin.index') }]}>
             <Head title="Administration" />
-            <main className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 <header className="writing-backdrop flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white sm:p-8">
                     <div>
-                        <h1 className="text-3xl font-semibold tracking-tight">Administration</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Administration</h1>
                         <p className="mt-2 text-sm">Updated {report.as_of} MYT</p>
                     </div>
                     <a className={primary} href={route('admin.export', { days })}>
@@ -90,7 +90,7 @@ export default function Administration({ report, health }: { report: Report; hea
                     </a>
                 </header>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <nav aria-label="Reporting period" className="flex gap-1">
+                    <nav aria-label="Reporting period" className="flex flex-wrap gap-1">
                         {[7, 30, 90].map((n) => (
                             <Link
                                 key={n}
@@ -114,7 +114,7 @@ export default function Administration({ report, health }: { report: Report; hea
                         {busy ? 'Refreshing…' : 'Refresh'}
                     </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                     {[
                         ['Registered users', report.users, 'All time'],
                         ['Saved reviews', report.essays, 'All time'],
@@ -125,9 +125,9 @@ export default function Administration({ report, health }: { report: Report; hea
                             t.completed + ' completed',
                         ],
                     ].map(([label, value, note]) => (
-                        <section key={label} className={panel}>
+                        <section key={label} className={panel + ' [overflow-wrap:anywhere] max-sm:p-3'}>
                             <h2 className="text-sm font-medium">{label}</h2>
-                            <p className="my-2 text-2xl font-semibold tabular-nums">{value}</p>
+                            <p className="my-2 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
                             <p className="text-muted-foreground text-xs">{note}</p>
                         </section>
                     ))}
@@ -365,7 +365,7 @@ export default function Administration({ report, health }: { report: Report; hea
                         </div>
                     </section>
                 )}
-            </main>
+            </div>
         </AppLayout>
     );
 }

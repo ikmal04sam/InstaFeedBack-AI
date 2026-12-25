@@ -2,12 +2,31 @@
 
 namespace App\Http\Middleware;
 
+use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function handle(Request $request, Closure $next)
+    {
+        // Web Crypto is available on HTTPS and loopback origins.
+        $private = $request->user() !== null;
+        $secure = $request->isSecure() || in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true);
+        Inertia::encryptHistory($private && $secure);
+        $response = parent::handle($request, $next);
+        if ($private) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('Referrer-Policy', 'same-origin');
+        }
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+
+        return $response;
+    }
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -39,7 +58,6 @@ class HandleInertiaRequests extends Middleware
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
         return array_merge(parent::share($request), [
-            ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [

@@ -7,6 +7,7 @@ use App\Services\EssayTutor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 use RuntimeException;
 
 class TutorController extends Controller
@@ -19,7 +20,7 @@ class TutorController extends Controller
         try {
             $reply = $tutor->reply($record, $question, $history);
         } catch (RuntimeException $error) {
-            Log::warning('Essay tutor unavailable', ['reason' => $error->getMessage()]);
+            Log::warning('Essay tutor unavailable', ['exception' => $error::class]);
 
             return back()->withErrors(['question' => 'The tutor could not finish answering. Your question is still here. Please retry.']);
         }
@@ -32,6 +33,7 @@ class TutorController extends Controller
     {
         $record = $request->user()->essays()->findOrFail($essay);
         TutorTurn::where('essay_id', $record->id)->delete();
+        Inertia::clearHistory();
 
         return back();
     }

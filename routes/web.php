@@ -26,9 +26,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('essays/{essay}/tutor', [TutorController::class, 'clear'])->whereNumber('essay')->name('tutor.clear');
     Route::patch('essays/{essay}', [EssayController::class, 'update'])->whereNumber('essay')->name('essays.update');
     Route::delete('essays/{essay}', [EssayController::class, 'destroy'])->whereNumber('essay')->name('essays.destroy');
-    Route::post('reviews/{id}/retry', [EssayController::class, 'retry'])->whereNumber('id')->name('reviews.retry');
+    Route::post('reviews/{id}/retry', [EssayController::class, 'retry'])->whereNumber('id')->middleware('throttle:assessments')->name('reviews.retry');
     Route::delete('reviews/{id}', [EssayController::class, 'cancel'])->whereNumber('id')->name('reviews.cancel');
-    Route::post('essays', [EssayController::class, 'store'])->name('essays.store');
+    Route::post('essays', [EssayController::class, 'store'])->middleware('throttle:assessments')->name('essays.store');
     Route::get('essays/status/{token}', [EssayController::class, 'status'])->whereUuid('token')->name('essays.status');
 });
 

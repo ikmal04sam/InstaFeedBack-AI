@@ -64,7 +64,7 @@ class ReviewEssay implements ShouldQueue
 
     public function failed(?Throwable $error): void
     {
-        Log::warning('Background essay assessment failed', ['run' => $this->runId, 'reason' => $error?->getMessage()]);
+        Log::warning('Background essay assessment failed', ['run' => $this->runId, 'exception' => $error ? $error::class : null]);
         ReviewRun::whereKey($this->runId)->whereIn('state', ['checking', 'assessing', 'queued'])->update(['state' => 'failed']);
     }
 }

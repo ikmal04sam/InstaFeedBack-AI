@@ -183,7 +183,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                 )}
                 {previous && <CompareDrafts previous={previous} essay={essay} />}
             </section>
-            <div className="grid gap-5 xl:grid-cols-2 print:block">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 print:block">
                 <section id="submitted-essay" className={panel + ' self-start'}>
                     <a href="#review-notes" className="mb-4 inline-block text-sm underline xl:hidden print:hidden">
                         Jump to feedback
@@ -216,12 +216,12 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                     <a href="#submitted-essay" className="inline-block text-sm underline xl:hidden print:hidden">
                         Back to essay
                     </a>
-                    <div className="flex flex-wrap gap-2 print:hidden">
+                    <div role="group" aria-label="Feedback sections" className="flex flex-wrap gap-2 print:hidden">
                         {topics.map((name) => (
                             <button
                                 key={name}
                                 className={
-                                    'rounded-full px-3 py-2 text-sm font-medium ' +
+                                    'min-h-11 rounded-full px-3 py-2 text-sm font-medium ' +
                                     (topic === name ? 'bg-blue-600 text-white' : 'bg-muted hover:underline')
                                 }
                                 aria-pressed={topic === name}

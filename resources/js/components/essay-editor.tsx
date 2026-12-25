@@ -1,3 +1,4 @@
+import { canSaveDraft, setDraftRecovery } from '@/lib/draft-storage';
 import type { SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle, Send } from 'lucide-react';
@@ -16,12 +17,13 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
         token: '',
         background: false,
     };
+    const [recovery, setRecovery] = useState(() => canSaveDraft(writer));
     const [saved, setSaved] = useState('');
     const [importing, setImporting] = useState(false);
     const [message, setMessage] = useState('');
     const [draft] = useState(() => {
         try {
-            const raw = sessionStorage.getItem(key);
+            const raw = recovery && sessionStorage.getItem(key);
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (['title', 'task', 'content'].every((k) => typeof parsed[k] === 'string'))
@@ -36,7 +38,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
     useEffect(() => {
         try {
             const { title, content, task } = data;
-            if (title === base.title && task === base.task && content === base.content) {
+            if (!recovery || (title === base.title && task === base.task && content === base.content)) {
                 sessionStorage.removeItem(key);
                 setSaved('');
             } else {
@@ -46,7 +48,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
         } catch {
             setSaved('Draft storage unavailable. Keep a separate copy.');
         }
-    }, [data, key, base.title, base.content, base.task]);
+    }, [data, recovery, key, base.title, base.content, base.task]);
     async function importFile(file: File) {
         if (data.content && !window.confirm('Replace the current draft text with this file?')) return;
         setImporting(true);
@@ -124,8 +126,33 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
     return (
         <form className={panel + ' space-y-5'} onSubmit={submit}>
             <fieldset disabled={processing || importing} className="min-w-0 space-y-5">
+                <div className="rounded-xl border p-3 text-sm">
+                    <label className="flex cursor-pointer items-center gap-3 font-medium">
+                        <input
+                            type="checkbox"
+                            className="size-4 shrink-0"
+                            checked={recovery}
+                            aria-describedby="draft-privacy"
+                            onChange={(event) => {
+                                const enabled = event.target.checked;
+                                try {
+                                    if (setDraftRecovery(writer, enabled)) setRecovery(enabled);
+                                } catch {
+                                    setSaved('Storage unavailable. Keep a separate copy.');
+                                }
+                            }}
+                        />
+                        Save drafts in this tab
+                    </label>
+                    <p className="text-muted-foreground mt-1 leading-5" id="draft-privacy">
+                        {recovery
+                            ? 'You can refresh to restore this draft. Logging out clears your drafts in this tab.'
+                            : 'Draft recovery is off. Refreshing or leaving this page can discard your work.'}{' '}
+                        Submitted reviews stay in your history until you delete them.
+                    </p>
+                </div>
                 {saved && (
-                    <div className="flex justify-between gap-2 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span>{saved}</span>
                         <button
                             type="button"
@@ -188,7 +215,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                     <input
                         type="file"
                         accept=".txt,.docx,.pdf"
-                        className="file:bg-muted file:text-foreground mt-2 block w-full text-sm file:mr-3 file:rounded-full file:px-4 file:py-2"
+                        className="file:bg-muted file:text-foreground mt-2 block w-full max-w-full min-w-0 truncate text-sm file:mr-3 file:rounded-full file:px-4 file:py-2"
                         onChange={(e) => {
                             const file = e.target.files?.[0];
                             e.target.value = '';
@@ -200,7 +227,12 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                     {importing ? 'Reading your file…' : message}
                 </p>
                 <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" className="mt-1" checked={data.background} onChange={(e) => setData('background', e.target.checked)} />
+                    <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0"
+                        checked={data.background}
+                        onChange={(e) => setData('background', e.target.checked)}
+                    />
                     Review in the background and show progress on my dashboard
                 </label>
                 {Object.values(errors).map((error) => (
@@ -211,7 +243,15 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                 <div className="flex flex-wrap gap-3">
                     <button className={primary} type="submit">
                         {processing ? <LoaderCircle className="size-4 animate-spin" /> : <Send size={16} />}
-                        {processing ? 'Reviewing…' : errors.content ? 'Try again' : original ? 'Review revision' : 'Analyse essay'}
+                        {processing
+                            ? data.background
+                                ? 'Submitting…'
+                                : 'Reviewing…'
+                            : errors.content
+                              ? 'Try again'
+                              : original
+                                ? 'Review revision'
+                                : 'Analyse essay'}
                     </button>
                     {onCancel && (
                         <button className={secondary} type="button" onClick={onCancel}>
@@ -223,9 +263,15 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
             {processing && (
                 <div className="bg-muted rounded-xl p-4 text-sm">
                     <strong role="status">
-                        {assessing ? 'Grammar checked. Assessing your writing and preparing feedback…' : 'Checking grammar and reviewing your essay…'}
+                        {data.background
+                            ? 'Submitting your draft for background review…'
+                            : assessing
+                              ? 'Grammar checked. Assessing your writing and preparing feedback…'
+                              : 'Checking grammar and reviewing your essay…'}
                     </strong>
-                    <p className="mt-1">Keep this page open. Reviews can take several minutes. ({elapsed}s)</p>
+                    <p className="mt-1">
+                        {data.background ? 'Wait for the dashboard to open.' : 'Keep this page open. Reviews can take several minutes.'} ({elapsed}s)
+                    </p>
                 </div>
             )}
         </form>

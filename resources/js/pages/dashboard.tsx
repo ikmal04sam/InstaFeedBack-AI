@@ -83,7 +83,7 @@ function Progress({ summary: s }: { summary: Summary }) {
                 ].map(([name, value]) => (
                     <div className="bg-muted/60 rounded-xl p-4" key={name}>
                         <p className="text-muted-foreground text-sm">{name}</p>
-                        <strong className="text-2xl">{value}</strong>
+                        <strong className="text-xl sm:text-2xl">{value}</strong>
                     </div>
                 ))}
             </div>
@@ -168,7 +168,7 @@ function HistoryFilters({ filters }: { filters: Filters }) {
                     placeholder="0–100"
                 />
             </label>
-            <div className="flex items-center gap-4 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
                 <button type="submit" className={primary}>
                     <Search size={16} />
                     Search reviews
@@ -211,7 +211,7 @@ export default function Dashboard({ runs, insights, essays, selectedEssay, previ
                 {report ? (
                     <EssayReport key={report.id} essay={report} previous={previousEssay} />
                 ) : editor ? (
-                    <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                         <EssayEditor />
                         <aside className={panel + ' space-y-4 text-sm leading-6'}>
                             <h2 className="text-xl font-semibold">How scoring works</h2>
@@ -230,7 +230,6 @@ export default function Dashboard({ runs, insights, essays, selectedEssay, previ
                                 <br />
                                 How well you answer the assignment question. Include it for a full review.
                             </p>
-                            <p className="text-muted-foreground border-t pt-4">Submitted essays and feedback are saved in your review history.</p>
                         </aside>
                     </div>
                 ) : (
@@ -243,7 +242,7 @@ export default function Dashboard({ runs, insights, essays, selectedEssay, previ
                         {!history && insights && <WritingPractice insights={insights} />}
                         {(history || essays.length > 0) && (
                             <section className={panel}>
-                                <div className="mb-3 flex items-center justify-between">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <h2 className="text-xl font-semibold">
                                         {history ? 'Saved reviews (' + pagination.total + ')' : 'Recent reviews'}
                                     </h2>

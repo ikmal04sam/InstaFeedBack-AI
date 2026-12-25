@@ -19,5 +19,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->dontFlash(['title', 'content', 'task', 'question', 'rating_note']);
     })->create();

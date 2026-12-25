@@ -152,9 +152,9 @@ class EssayController extends Controller
                 ? fn () => Cache::put('review:'.$request->user()->id.':'.$token, true, 600)
                 : null));
         } catch (\RuntimeException $exception) {
-            Log::warning('Essay evaluation failed.', ['reason' => $exception->getMessage()]);
+            Log::warning('Essay evaluation failed.', ['exception' => $exception::class]);
 
-            return back()->withInput()->withErrors(['content' => 'We could not finish your review. Your draft is still here. Please try again in a moment.']);
+            return back()->withErrors(['content' => 'We could not finish your review. Your draft is still here. Please try again in a moment.']);
         }
 
         $essay = $request->user()->essays()->create([
@@ -188,6 +188,7 @@ class EssayController extends Controller
     public function destroy(Request $request, int $essay): RedirectResponse
     {
         $request->user()->essays()->findOrFail($essay)->delete();
+        Inertia::clearHistory();
 
         return to_route('dashboard', ['section' => 'history']);
     }

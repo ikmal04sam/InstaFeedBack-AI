@@ -11,6 +11,16 @@ const steps = {
     failed: 'Review interrupted. Your draft is stored for retry.',
 };
 export function ReviewQueue({ runs }: { runs: Run[] }) {
+    const [retryError, setRetryError] = useState('');
+    function retry(id: number, immediate: boolean) {
+        setRetryError('');
+        setImmediate(id);
+        router.post(
+            route('reviews.retry', id),
+            { immediate },
+            { onError: (errors) => setRetryError(errors.retry ?? 'Unable to retry this review.'), onFinish: () => setImmediate(null) },
+        );
+    }
     const [immediate, setImmediate] = useState<number | null>(null);
     const pending = immediate === null && runs.some((run) => run.state !== 'failed');
     useEffect(() => {
@@ -24,6 +34,11 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
     return (
         <section className={panel + ' print:hidden'}>
             <h2 className="text-lg font-semibold">Background reviews</h2>
+            {retryError && (
+                <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                    {retryError}
+                </p>
+            )}
             {runs.map((run) => (
                 <div key={run.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
                     <div className="min-w-0 break-words">
@@ -31,20 +46,14 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
                         <p role="status">{immediate === run.id ? 'Reviewing now. Keep this page open.' : steps[run.state]}</p>
                         {run.stale && run.state !== 'failed' && <p>This is taking longer than usual. Check that the review worker is running.</p>}
                     </div>
-                    <fieldset disabled={immediate !== null} className="flex flex-wrap gap-2">
+                    <fieldset disabled={immediate !== null} className="flex min-w-0 flex-wrap gap-2">
                         {(run.state === 'queued' || run.state === 'failed') && (
-                            <button
-                                className={secondary}
-                                onClick={() => {
-                                    setImmediate(run.id);
-                                    router.post(route('reviews.retry', run.id), { immediate: true }, { onFinish: () => setImmediate(null) });
-                                }}
-                            >
+                            <button className={secondary} onClick={() => retry(run.id, true)}>
                                 Review here now
                             </button>
                         )}
                         {run.state === 'failed' && (
-                            <button className={secondary} onClick={() => router.post(route('reviews.retry', run.id))}>
+                            <button className={secondary} onClick={() => retry(run.id, false)}>
                                 Retry
                             </button>
                         )}

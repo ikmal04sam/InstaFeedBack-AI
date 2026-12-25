@@ -70,12 +70,13 @@ export type EssayResult = EssayRow & {
     suggestions: string[];
 };
 
-export const panel = 'min-w-0 rounded-2xl border bg-card text-card-foreground p-5 shadow-sm sm:p-6';
+export const panel = 'min-w-0 rounded-2xl border bg-card text-card-foreground p-4 shadow-sm sm:p-6';
 export const primary =
     'inline-flex items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60';
 export const secondary =
-    'inline-flex items-center justify-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium hover:bg-accent';
-export const field = 'block w-full rounded-xl border bg-background px-3 py-2.5 text-sm focus:outline-2 focus:outline-blue-500';
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium hover:bg-accent';
+export const field =
+    'block min-w-0 w-full rounded-xl border bg-background text-base sm:text-sm px-3 py-2.5 text-sm focus:outline-2 focus:outline-blue-500';
 export function scaleName(scale: number) {
     return scale === 60 ? 'Full assessment' : scale === 40 ? 'Provisional' : 'Legacy';
 }
