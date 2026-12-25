@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ReviewEssay;
 use App\Models\Essay;
+use App\Models\ReviewRun;
 use App\Services\OllamaEssayEvaluator;
+use App\Services\WritingInsights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,12 +64,19 @@ class EssayController extends Controller
         $change = $series->isEmpty() ? 0 : round($latest - $series->first()['score_percentage'], 1);
 
         return Inertia::render('dashboard', [
+            'runs' => fn () => ReviewRun::where('user_id', $user->id)->where('state', '!=', 'completed')->latest()->get()
+                ->map(fn ($run) => ['id' => $run->id, 'title' => $run->draft['title'] ?? 'Untitled essay',
+                    'state' => $run->interrupted() ? 'failed' : $run->state,
+                    'stale' => $run->updated_at->lt(now()->subMinutes(8))]),
+            'insights' => fn () => $request->has('section') ? null : app(WritingInsights::class)->forWriter($user, $scale),
             'essays' => $items,
             'filters' => $filters,
             'pagination' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last' => $page->lastPage()],
             'selectedEssay' => $selected ? $this->serializeEssay($selected) : null,
             'previousEssay' => $previous ? [
                 ...$this->summaryRow($previous),
+                'content' => $previous->content,
+                'components' => $previous->analysis['rubric']['components'] ?? [],
                 'same_rubric' => $previous->score_max === $selected->score_max
                     && ($previous->analysis['rubric']['version'] ?? null) === ($selected->analysis['rubric']['version'] ?? null)
                     && $previous->task === $selected->task,
@@ -116,12 +126,24 @@ class EssayController extends Controller
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:120'],
             'revision_of' => ['nullable', 'integer', Rule::exists('essays', 'id')->where('user_id', $request->user()->id)],
-            'token' => ['nullable', 'uuid'],
+            'token' => ['nullable', 'uuid', Rule::requiredIf($request->boolean('background'))],
+            'background' => ['sometimes', 'boolean'],
             'content' => ['required', 'string', 'min:30', 'max:15000'],
             'task' => ['nullable', 'string', 'max:3000'],
         ]);
         $task = filled($validated['task'] ?? null) ? trim($validated['task']) : null;
 
+        if ($request->boolean('background')) {
+            $run = ReviewRun::firstOrCreate(['user_id' => $request->user()->id, 'token' => $validated['token']],
+                ['draft' => array_intersect_key($validated, array_flip(['title', 'task', 'content', 'revision_of']))]);
+            if ($run->wasRecentlyCreated) {
+                ReviewEssay::dispatch($run->id);
+            }
+
+            return to_route('dashboard');
+        }
+
+        $start = hrtime(true);
         try {
             $token = $validated['token'] ?? null;
             $result = $evaluator->analyze($validated['content'], $task, $token
@@ -138,6 +160,7 @@ class EssayController extends Controller
             'revision_of' => $validated['revision_of'] ?? null,
             'content' => $validated['content'],
             'task' => $task,
+            'review_ms' => (int) round((hrtime(true) - $start) / 1e6),
             ...$result,
         ]);
 
@@ -145,6 +168,59 @@ class EssayController extends Controller
             'section' => 'essay-review',
             'essay' => $essay->id,
         ])->with('success', 'Your review is ready.');
+    }
+
+    public function update(Request $request, int $essay): RedirectResponse
+    {
+        $record = $request->user()->essays()->findOrFail($essay);
+        $fields = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:120'],
+            'rating' => ['sometimes', 'integer', 'between:1,5'],
+            'rating_note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $record->update($fields);
+
+        return back();
+    }
+
+    public function destroy(Request $request, int $essay): RedirectResponse
+    {
+        $request->user()->essays()->findOrFail($essay)->delete();
+
+        return to_route('dashboard', ['section' => 'history']);
+    }
+
+    public function retry(Request $request, int $id): RedirectResponse
+    {
+        $run = ReviewRun::where('user_id', $request->user()->id)->findOrFail($id);
+        if ($run->interrupted()) {
+            ReviewRun::whereKey($id)->where('state', $run->state)->where('updated_at', $run->updated_at)
+                ->update(['state' => 'failed']);
+            $run->refresh();
+        }
+        if ($request->boolean('immediate') && in_array($run->state, ['queued', 'failed'], true)) {
+            ReviewRun::whereKey($id)->where('state', 'failed')->update(['state' => 'queued']);
+            // The worker and this request compete for the same atomic queued-to-checking transition.
+            ReviewEssay::dispatchSync($id);
+            $result = $run->fresh();
+            if ($result?->essay_id) {
+                return to_route('dashboard', ['section' => 'essay-review', 'essay' => $result->essay_id]);
+            }
+
+            return back();
+        }
+        if (ReviewRun::whereKey($run->id)->where('state', 'failed')->update(['state' => 'queued'])) {
+            ReviewEssay::dispatch($id);
+        }
+
+        return back();
+    }
+
+    public function cancel(Request $request, int $id): RedirectResponse
+    {
+        ReviewRun::where('user_id', $request->user()->id)->where('state', '!=', 'completed')->findOrFail($id)->delete();
+
+        return back();
     }
 
     /** @return array<string, mixed> */
@@ -162,6 +238,8 @@ class EssayController extends Controller
             'score_max' => $essay->score_max,
             'score_percentage' => round($essay->score / $essay->score_max * 100, 1),
             'level' => $essay->level,
+            'rating' => $essay->rating,
+            'rating_note' => $essay->rating_note,
             'analysis' => $essay->analysis,
             'feedback' => $essay->feedback,
             'suggestions' => $essay->suggestions,

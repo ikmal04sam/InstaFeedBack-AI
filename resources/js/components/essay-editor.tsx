@@ -1,16 +1,69 @@
-import { useForm } from '@inertiajs/react';
+import type { SharedData } from '@/types';
+import { useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle, Send } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { readEssay } from './essay-import';
 import { field, panel, primary, secondary, type EssayResult } from './essay-types';
 
 export function EssayEditor({ original, initial, onCancel }: { original?: EssayResult; initial?: string; onCancel?: () => void }) {
-    const { data, setData, errors, processing, post, transform } = useForm({
+    const writer = usePage<SharedData>().props.auth.user.id;
+    const key = 'essay:' + writer + ':' + (original?.id ?? 'new');
+    const base = {
         title: original?.title ?? '',
         content: initial ?? '',
         task: original?.task ?? '',
         revision_of: original?.id ?? null,
         token: '',
+        background: false,
+    };
+    const [saved, setSaved] = useState('');
+    const [importing, setImporting] = useState(false);
+    const [message, setMessage] = useState('');
+    const [draft] = useState(() => {
+        try {
+            const raw = sessionStorage.getItem(key);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (['title', 'task', 'content'].every((k) => typeof parsed[k] === 'string'))
+                    return { ...base, title: String(parsed.title), content: String(parsed.content), task: String(parsed.task) };
+            }
+        } catch {
+            /* Private browsing may disable tab storage. */
+        }
+        return base;
     });
+    const { data, setData, errors, processing, post, transform } = useForm(draft);
+    useEffect(() => {
+        try {
+            const { title, content, task } = data;
+            if (title === base.title && task === base.task && content === base.content) {
+                sessionStorage.removeItem(key);
+                setSaved('');
+            } else {
+                sessionStorage.setItem(key, JSON.stringify({ title, task, content }));
+                setSaved('Draft saved in this tab');
+            }
+        } catch {
+            setSaved('Draft storage unavailable. Keep a separate copy.');
+        }
+    }, [data, key, base.title, base.content, base.task]);
+    async function importFile(file: File) {
+        if (data.content && !window.confirm('Replace the current draft text with this file?')) return;
+        setImporting(true);
+        try {
+            const content = await readEssay(file);
+            setData({ ...data, content, title: data.title || file.name.replace(/\.[^.]+$/, '').slice(0, 120) });
+            setMessage('Text imported locally. Check the wording and line breaks before submitting.');
+        } catch (error) {
+            setMessage(
+                error instanceof Error && /^(Choose|No readable|This file)/.test(error.message)
+                    ? error.message
+                    : 'Cannot read this file. Try an unprotected document or paste the text.',
+            );
+        } finally {
+            setImporting(false);
+        }
+    }
     const [token, setToken] = useState('');
     const [assessing, setAssessing] = useState(false);
     const [elapsed, setElapsed] = useState(0);
@@ -45,17 +98,46 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
     function submit(e: FormEvent) {
         e.preventDefault();
         if (processing) return;
-        const id = window.crypto.randomUUID?.() ?? '';
+        const id =
+            window.crypto.randomUUID?.() ??
+            'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+                const n = crypto.getRandomValues(new Uint8Array(1))[0] % 16;
+                return (c === 'x' ? n : (n & 3) | 8).toString(16);
+            });
         setToken(id);
         setElapsed(0);
         setAssessing(false);
         transform((values) => ({ ...values, token: id || null }));
-        post(route('essays.store'), { preserveScroll: 'errors', preserveState: 'errors' });
+        post(route('essays.store'), {
+            preserveScroll: 'errors',
+            preserveState: 'errors',
+            onSuccess: () => {
+                try {
+                    sessionStorage.removeItem(key);
+                } catch {
+                    /* Storage unavailable. */
+                }
+            },
+        });
     }
     const words = data.content.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu)?.length ?? 0;
     return (
         <form className={panel + ' space-y-5'} onSubmit={submit}>
-            <fieldset disabled={processing} className="min-w-0 space-y-5">
+            <fieldset disabled={processing || importing} className="min-w-0 space-y-5">
+                {saved && (
+                    <div className="flex justify-between gap-2 text-sm">
+                        <span>{saved}</span>
+                        <button
+                            type="button"
+                            className="underline"
+                            onClick={() => {
+                                if (confirm('Discard the saved changes in this tab?')) setData(base);
+                            }}
+                        >
+                            Discard changes
+                        </button>
+                    </div>
+                )}
                 <label className="block text-sm font-semibold">
                     Essay title <span className="text-muted-foreground font-normal">(optional)</span>
                     <input
@@ -101,6 +183,26 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                         placeholder="Write or paste at least 30 characters here…"
                     />
                 </div>
+                <label className="block text-sm">
+                    Import text from TXT, DOCX or PDF (5 MB maximum)
+                    <input
+                        type="file"
+                        accept=".txt,.docx,.pdf"
+                        className="file:bg-muted file:text-foreground mt-2 block w-full text-sm file:mr-3 file:rounded-full file:px-4 file:py-2"
+                        onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) void importFile(file);
+                        }}
+                    />
+                </label>
+                <p role="status" className="text-muted-foreground text-sm">
+                    {importing ? 'Reading your file…' : message}
+                </p>
+                <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1" checked={data.background} onChange={(e) => setData('background', e.target.checked)} />
+                    Review in the background and show progress on my dashboard
+                </label>
                 {Object.values(errors).map((error) => (
                     <p key={error} role="alert" className="text-sm text-red-600 dark:text-red-300">
                         {error}

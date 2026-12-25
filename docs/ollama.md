@@ -1,5 +1,7 @@
 # Ollama essay feedback
 
+See the [FYP demonstration and evaluation guide](fyp-evaluation.md) for queue setup, revision comparisons, classroom evaluation and the paired retrieval experiment.
+
 Laravel sends the essay to Flask at `/api/grammar`. Flask calls LanguageTool and Laravel validates and normalizes its findings. Laravel then sends the essay, optional task, rubric, and grammar evidence to Flask at `/api/assess`. Flask retrieves writing guidance from ChromaDB and adds it to the Ollama prompt. Ollama returns rubric component marks, personalized feedback, improvement suggestions, and an estimated CEFR writing band with an explanation. Laravel validates and saves the assessment in PostgreSQL. Retrieved passages stay in the model request.
 
 LanguageTool suggestions are saved separately from AI feedback in `analysis.grammar`. The prompt includes at most 20 findings with bounded text and an omitted count to leave room for the essay; all findings remain available in the saved grammar result. LanguageTool suggestions can be false positives, so Ollama is instructed to consider their context. PHP only computes descriptive word and sentence statistics.
@@ -8,10 +10,10 @@ Configure Laravel in `.env`.
 
 ```dotenv
 RAG_API_URL=http://127.0.0.1:5001
-RAG_API_TIMEOUT=300
+RAG_API_TIMEOUT=410
 RAG_API_KEY=your-local-key
 OLLAMA_MODEL=llama3.1:8b
-OLLAMA_TIMEOUT=180
+OLLAMA_TIMEOUT=300
 LANGUAGETOOL_LANGUAGE=en-GB
 LANGUAGETOOL_TIMEOUT=30
 ```

@@ -2,7 +2,7 @@ import ollama
 import json
 
 from config import BASE_DIR, LLM_MODEL
-from retrieve import retrieve_documents
+from retrieve import retrieve_batch
 
 
 # 1. Retrieve knowledge for each category
@@ -18,20 +18,14 @@ def retrieve_essay_context(essay):
     retrieved = []
     seen = set()
 
-    for category in categories:
-
-        query = f"""
+    queries = [f"""
         Writing assessment category: {category}
 
         Student essay:
         {essay}
-        """
+        """ for category in categories]
 
-        documents = retrieve_documents(
-            query,
-            top_k=2
-        )
-
+    for documents in retrieve_batch(queries, top_k=2):
         for document in documents:
 
             key = (

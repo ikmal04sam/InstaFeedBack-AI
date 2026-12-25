@@ -99,15 +99,19 @@ def assess():
     if not isinstance(essay, str) or not essay.strip() or len(essay) > 15000:
         return jsonify(error="invalid_request"), 400
 
-    try:
-        guidance = guidance_passages(essay.strip())
-    except Exception:
-        app.logger.exception("Writing guidance retrieval failed.")
-        return jsonify(error="guidance_unavailable"), 503
-    if not guidance:
-        return jsonify(error="guidance_unavailable"), 503
+    # The offline FYP evaluation command can run a matched baseline.
+    use_guidance = data.get("evaluation_without_guidance") is not True
+    submission.pop("writing_guidance", None)
+    if use_guidance:
+        try:
+            guidance = guidance_passages(essay.strip())
+        except Exception:
+            app.logger.exception("Writing guidance retrieval failed.")
+            return jsonify(error="guidance_unavailable"), 503
+        if not guidance:
+            return jsonify(error="guidance_unavailable"), 503
 
-    submission["writing_guidance"] = guidance
+        submission["writing_guidance"] = guidance
     result, status = upstream_json(
         OLLAMA_URL.rstrip("/") + "/api/chat",
         timeout,
@@ -124,7 +128,7 @@ def assess():
     if not 200 <= status < 300:
         return jsonify(error="ollama_unavailable", upstream_status=status), 502
 
-    return jsonify({**result, "rag_used": True})
+    return jsonify({**result, "rag_used": use_guidance})
 
 
 

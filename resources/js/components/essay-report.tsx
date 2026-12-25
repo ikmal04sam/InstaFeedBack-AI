@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { PencilLine, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { CompareDrafts, ManageEssay, RateReview } from './essay-actions';
 import { EssayEditor } from './essay-editor';
 import { panel, primary, reviewUrl, scaleName, secondary, type EssayResult, type Issue, type Previous } from './essay-types';
 
@@ -110,6 +111,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                     </button>
                 </div>
             </div>
+            {revision === null && <ManageEssay essay={essay} />}
             {revision !== null && (
                 <div className="print:hidden">
                     <h2 className="mb-3 text-xl font-semibold">New revision</h2>
@@ -168,6 +170,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                             : 'The task or marking scheme changed, so these scores are shown separately.'}
                     </p>
                 )}
+                {previous && <CompareDrafts previous={previous} essay={essay} />}
             </section>
             <div className="grid gap-5 xl:grid-cols-2 print:block">
                 <section id="submitted-essay" className={panel + ' self-start'}>
@@ -219,7 +222,15 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                         ))}
                     </div>
                     <div className={visible('Overview')}>
-                        <Notes title="What to improve next" items={essay.suggestions} />
+                        <h3 className="font-semibold">What to improve next</h3>
+                        {essay.suggestions.map((tip, i) => (
+                            <div key={i} className="space-y-2 text-sm leading-6">
+                                {analysis.suggestion_evidence?.[i] && (
+                                    <blockquote className="border-l-2 border-blue-500 pl-3 italic">“{analysis.suggestion_evidence[i]}”</blockquote>
+                                )}
+                                <p>{tip}</p>
+                            </div>
+                        ))}
                         <Notes title="Overall feedback" items={essay.feedback} />
                         {rubric &&
                             Object.values(rubric.components).map((c) => <Notes key={c.name} title={c.name + ' · ' + c.band} items={[c.feedback]} />)}
@@ -337,6 +348,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                     </div>
                 </section>
             </div>
+            <RateReview essay={essay} />
         </article>
     );
 }

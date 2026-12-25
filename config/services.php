@@ -9,7 +9,7 @@ return [
 
     'ollama' => [
         'model' => env('OLLAMA_MODEL', 'llama3.1:8b'),
-        'timeout' => (int) env('OLLAMA_TIMEOUT', 180),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 300),
     ],
 
     /*
@@ -47,7 +47,7 @@ return [
 
     'rag' => [
         'url' => env('RAG_API_URL', 'http://127.0.0.1:5001'),
-        'timeout' => (int) env('RAG_API_TIMEOUT', 300),
+        'timeout' => (int) env('RAG_API_TIMEOUT', 410),
         'key' => env('RAG_API_KEY'),
     ],
 

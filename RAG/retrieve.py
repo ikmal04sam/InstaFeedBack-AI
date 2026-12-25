@@ -9,7 +9,7 @@ from config import (
     TOP_K
 )
 
-embedding_client = ollama.Client(host=OLLAMA_URL, timeout=20)
+embedding_client = ollama.Client(host=OLLAMA_URL, timeout=90)
 
 client = chromadb.PersistentClient(
     path=str(DB_DIR)
@@ -20,60 +20,42 @@ collection = client.get_collection(
 )
 
 
-# 1. Generate query embedding
-def generate_query_embedding(query):
-
-    response = embedding_client.embed(
-        model=EMBED_MODEL,
-        input="search_query: " + query
-    )
-
-    return response["embeddings"][0]
-
-
-# 2. Retrieve relevant documents
-def retrieve_documents(query, top_k=TOP_K):
-
+def retrieve_batch(queries, top_k=TOP_K):
+    """Embed all categories in one request, preserving the order of the queries."""
     count = collection.count()
+    if not queries or not count:
+        return [[] for _ in queries]
 
-    if count == 0:
-        return []
-
-    query_embedding = generate_query_embedding(
-        query
-    )
+    vectors = embedding_client.embed(
+        model=EMBED_MODEL,
+        input=["search_query: " + query for query in queries],
+    )["embeddings"]
+    if len(vectors) != len(queries):
+        raise ValueError("Incomplete batch of query embeddings")
 
     results = collection.query(
-        query_embeddings=[query_embedding],
+        query_embeddings=vectors,
         n_results=min(top_k, count),
-        include=[
-            "documents",
-            "metadatas",
-            "distances"
-        ]
+        include=["documents", "metadatas", "distances"],
     )
-
-    retrieved_documents = []
-
-    for index, document in enumerate(
-        results["documents"][0]
-    ):
-
-        retrieved_documents.append({
-
-            "text": document,
-
-            "source":
-                results["metadatas"][0][index]["source"],
-
-            "distance":
-                results["distances"][0][index]
-        })
-
-    return retrieved_documents
+    return [
+        [
+            {
+                "text": text,
+                "source": results["metadatas"][i][j]["source"],
+                "distance": results["distances"][i][j],
+            }
+            for j, text in enumerate(documents)
+        ]
+        for i, documents in enumerate(results["documents"])
+    ]
 
 
-# 3. Test retrieval independently
+def retrieve_documents(query, top_k=TOP_K):
+    return retrieve_batch([query], top_k)[0]
+
+
+# Test retrieval independently
 if __name__ == "__main__":
 
     query = input("Enter search query: ")

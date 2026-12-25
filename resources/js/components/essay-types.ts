@@ -9,13 +9,16 @@ export type EssayRow = {
     score_percentage: number;
     created_at: string;
 };
-export type Previous = EssayRow & { same_rubric: boolean };
+export type Previous = EssayRow & { content: string; components: Record<string, { score: number }>; same_rubric: boolean };
 export type EssayResult = EssayRow & {
     content: string;
     task?: string | null;
+    rating: number | null;
+    rating_note: string | null;
     sentence_count: number;
     level: string;
     analysis: {
+        suggestion_evidence?: (string | null)[];
         source?: string;
         model?: string;
         rubric?: {

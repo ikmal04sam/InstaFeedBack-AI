@@ -1,0 +1,8 @@
+[
+    {
+        "id": "synthetic-pipeline-check-only",
+        "content": "Online classes gives students more time to study because they can attend from home. For example, I can use the hour I usually spend on a bus to read a chapter before class. However, learning at home can be difficult when several people share one computer. Schools could keep a small computer room open for students who need a quiet place to work.",
+        "task": "Discuss one benefit and one drawback of online learning, using examples.",
+        "human": {"language": 12, "organisation": 12, "task_fulfilment": 12}
+    }
+]

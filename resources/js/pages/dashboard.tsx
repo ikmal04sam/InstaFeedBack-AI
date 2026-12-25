@@ -1,9 +1,7 @@
 import { EssayEditor } from '@/components/essay-editor';
+import { ReviewQueue, WritingPractice, type Insights, type Run } from '@/components/essay-insights';
 import { EssayReport } from '@/components/essay-report';
 import {
-    type EssayResult,
-    type EssayRow,
-    type Previous,
     field,
     newEssay,
     panel,
@@ -11,6 +9,9 @@ import {
     reviewUrl,
     scaleName,
     secondary,
+    type EssayResult,
+    type EssayRow,
+    type Previous,
 } from '@/components/essay-types';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -31,6 +32,8 @@ type Summary = {
     score_history: EssayRow[];
 };
 type Props = {
+    runs: Run[];
+    insights: Insights | null;
     essays: EssayRow[];
     dashboardSummary: Summary;
     selectedEssay: EssayResult | null;
@@ -177,7 +180,7 @@ function HistoryFilters({ filters }: { filters: Filters }) {
         </form>
     );
 }
-export default function Dashboard({ essays, selectedEssay, previousEssay, dashboardSummary, filters, pagination }: Props) {
+export default function Dashboard({ runs, insights, essays, selectedEssay, previousEssay, dashboardSummary, filters, pagination }: Props) {
     const { url } = usePage();
     const query = new URLSearchParams(url.split('?')[1]);
     const history = query.get('section') === 'history';
@@ -204,6 +207,7 @@ export default function Dashboard({ essays, selectedEssay, previousEssay, dashbo
                         )}
                     </div>
                 </header>
+                <ReviewQueue runs={runs} />
                 {report ? (
                     <EssayReport key={report.id} essay={report} previous={previousEssay} />
                 ) : editor ? (
@@ -231,7 +235,12 @@ export default function Dashboard({ essays, selectedEssay, previousEssay, dashbo
                     </div>
                 ) : (
                     <>
-                        {history ? <HistoryFilters filters={filters} /> : <Progress key={dashboardSummary.scale} summary={dashboardSummary} />}
+                        {history ? (
+                            <HistoryFilters filters={filters} />
+                        ) : (
+                            <Progress key={String(dashboardSummary.scale) + '-' + dashboardSummary.total_essays} summary={dashboardSummary} />
+                        )}
+                        {!history && insights && <WritingPractice insights={insights} />}
                         {(history || essays.length > 0) && (
                             <section className={panel}>
                                 <div className="mb-3 flex items-center justify-between">

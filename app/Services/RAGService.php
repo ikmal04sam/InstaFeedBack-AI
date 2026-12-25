@@ -23,7 +23,7 @@ class RAGService
         return $this->post('/api/assess', [
             ...$chatRequest,
             'timeout' => $ollamaTimeout,
-        ], (int) config('services.rag.timeout', 300));
+        ], (int) config('services.rag.timeout', 410));
     }
 
     private function post(string $path, array $payload, int $timeout): Response
