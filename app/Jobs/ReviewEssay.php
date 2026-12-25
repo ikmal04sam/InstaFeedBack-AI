@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Essay;
 use App\Models\ReviewRun;
+use App\Services\AssessmentMonitor;
 use App\Services\OllamaEssayEvaluator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,8 +35,8 @@ class ReviewEssay implements ShouldQueue
         $draft = $run->draft;
         $start = hrtime(true);
         try {
-            $result = $evaluator->analyze($draft['content'], $draft['task'] ?? null,
-                fn () => ReviewRun::whereKey($run->id)->where('state', 'checking')->update(['state' => 'assessing']));
+            $result = app(AssessmentMonitor::class)->measure('background', fn () => $evaluator->analyze($draft['content'], $draft['task'] ?? null,
+                fn () => ReviewRun::whereKey($run->id)->where('state', 'checking')->update(['state' => 'assessing'])));
         } catch (\RuntimeException $exception) {
             $this->failed($exception);
 

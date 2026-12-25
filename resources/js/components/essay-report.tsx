@@ -6,6 +6,15 @@ import { EssayEditor } from './essay-editor';
 import { EssayTutor, GuidanceList } from './essay-tutor';
 import { panel, primary, reviewUrl, scaleName, secondary, type EssayResult, type Issue, type Previous } from './essay-types';
 
+function meaningMarkers(text: string) {
+    return (
+        text
+            .toLowerCase()
+            .match(/\d+(?:[.,]\d+)*%?|n['’]t\b|\b(?:cannot|no|not|never|without|must|shall|should|will|would|could|can|may|might)\b/g)
+            ?.join(' ') ?? ''
+    );
+}
+
 function Notes({ title, items }: { title: string; items?: string[] }) {
     if (!items?.length) return null;
     return (
@@ -237,6 +246,20 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                             </div>
                         ))}
                         <Notes title="Overall feedback" items={essay.feedback} />
+                        {analysis.checks && (
+                            <section className="rounded-xl border p-4 text-sm leading-6">
+                                <h3 className="font-semibold">Feedback checks</h3>
+                                <p>
+                                    {analysis.checks.matched} of {analysis.checks.suggestions} suggestions include an exact excerpt from your draft.
+                                    Check whether each suggestion fits your meaning.
+                                </p>
+                                {analysis.checks.warnings.map((w) => (
+                                    <p key={w} className="mt-2 font-medium text-amber-800 dark:text-amber-300">
+                                        {w}
+                                    </p>
+                                ))}
+                            </section>
+                        )}
                         <GuidanceList items={analysis.references} />
                         {rubric &&
                             Object.values(rubric.components).map((c) => <Notes key={c.name} title={c.name + ' · ' + c.band} items={[c.feedback]} />)}
@@ -290,6 +313,20 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                                                     aria-pressed={edits[i] === r}
                                                     className="bg-muted rounded-lg px-3 py-2 font-medium aria-pressed:bg-emerald-100 aria-pressed:text-emerald-950 print:hidden"
                                                     onClick={() => {
+                                                        if (positioned(issue, content)) {
+                                                            const before = content.slice(Math.max(0, issue.offset - 20), issue.offset);
+                                                            const after = content.slice(
+                                                                issue.offset + issue.length,
+                                                                issue.offset + issue.length + 20,
+                                                            );
+                                                            if (
+                                                                meaningMarkers(before + issue.text + after) !== meaningMarkers(before + r + after) &&
+                                                                !window.confirm(
+                                                                    'This edit may change a number, a negative statement or the strength of your claim. Use this change?',
+                                                                )
+                                                            )
+                                                                return;
+                                                        }
                                                         setActive(i);
                                                         setEdits({ ...edits, [i]: r });
                                                     }}

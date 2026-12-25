@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdministrationController;
 use App\Http\Controllers\EssayController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\TutorController;
@@ -11,6 +12,10 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
+    Route::middleware('can:view-administration')->group(function () {
+        Route::get('admin', [AdministrationController::class, 'index'])->name('admin.index');
+        Route::get('admin/export', [AdministrationController::class, 'export'])->name('admin.export');
+    });
     Route::post('practice', [PracticeController::class, 'answer'])->middleware('throttle:40,1')->name('practice.answer');
     Route::patch('practice/goal', [PracticeController::class, 'goal'])->name('practice.goal');
     Route::get('dashboard', [EssayController::class, 'index'])->name('dashboard');

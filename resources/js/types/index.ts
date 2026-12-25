@@ -29,6 +29,7 @@ export interface SharedData {
 }
 
 export interface User {
+    is_admin: boolean;
     id: number;
     name: string;
     email: string;

@@ -26,6 +26,51 @@ class RAGService
         ], (int) config('services.rag.timeout', 410));
     }
 
+    public function status(): array
+    {
+        $model = config('services.ollama.model');
+        $state = ['flask' => 'unreachable', 'ollama' => 'unknown', 'language_tool' => 'unknown', 'chroma' => 'unknown',
+            'model' => $model, 'grader' => 'unknown', 'embedding' => 'unknown', 'passages' => null, 'checked' => now('Asia/Kuala_Lumpur')->format('H:i:s')];
+        if (! config('services.rag.key')) {
+            $state['flask'] = 'unconfigured';
+
+            return $state;
+        }
+        try {
+            $response = Http::acceptJson()->connectTimeout(2)->timeout(9)
+                ->withHeaders(['X-API-Key' => config('services.rag.key')])
+                ->get(rtrim(config('services.rag.url'), '/').'/api/status');
+        } catch (ConnectionException) {
+            return $state;
+        }
+        if (! $response->successful() || $response->json('flask') !== 'online') {
+            $state['flask'] = match ($response->status()) {
+                401,403 => 'unauthorized',404 => 'update required',default => 'unavailable'
+            };
+
+            return $state;
+        }
+        $state['flask'] = 'online';
+        foreach (['ollama', 'language_tool', 'chroma'] as $key) {
+            if (in_array($response->json($key), ['online', 'offline', 'empty'], true)) {
+                $state[$key] = $response->json($key);
+            }
+        }
+        $models = $response->json('models');
+        if ($state['ollama'] === 'online' && is_array($models)) {
+            foreach (['grader' => $model, 'embedding' => $response->json('embedding')] as $key => $name) {
+                if (is_string($name)) {
+                    $state[$key] = in_array($name, $models, true) || in_array($name.':latest', $models, true) ? 'installed' : 'missing';
+                }
+            }
+        }
+        if (is_int($response->json('passages'))) {
+            $state['passages'] = $response->json('passages');
+        }
+
+        return $state;
+    }
+
     public function references(Response $response): array
     {
         $items = $response->json('references');

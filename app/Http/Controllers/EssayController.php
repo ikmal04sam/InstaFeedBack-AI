@@ -6,6 +6,7 @@ use App\Jobs\ReviewEssay;
 use App\Models\Essay;
 use App\Models\ReviewRun;
 use App\Models\TutorTurn;
+use App\Services\AssessmentMonitor;
 use App\Services\OllamaEssayEvaluator;
 use App\Services\WritingInsights;
 use Illuminate\Http\JsonResponse;
@@ -147,9 +148,9 @@ class EssayController extends Controller
         $start = hrtime(true);
         try {
             $token = $validated['token'] ?? null;
-            $result = $evaluator->analyze($validated['content'], $task, $token
+            $result = app(AssessmentMonitor::class)->measure('foreground', fn () => $evaluator->analyze($validated['content'], $task, $token
                 ? fn () => Cache::put('review:'.$request->user()->id.':'.$token, true, 600)
-                : null);
+                : null));
         } catch (\RuntimeException $exception) {
             Log::warning('Essay evaluation failed.', ['reason' => $exception->getMessage()]);
 

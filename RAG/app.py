@@ -8,7 +8,8 @@ import json
 
 from flask import Flask, request, jsonify
 import requests
-from config import OLLAMA_URL
+from config import OLLAMA_URL, EMBED_MODEL
+from retrieve import collection
 from rag import analyze_essay, retrieve_essay_context
 
 app = Flask(__name__)
@@ -53,8 +54,8 @@ def review_guidance(essay):
             return cached[1], True
     passages = [
         {"source": os.path.basename(doc["source"]), "chunk": doc.get("chunk"),
-         "text": doc["text"].strip()[:450]}
-        for doc in retrieve_essay_context(essay)[:8] if doc["text"].strip()
+         "distance": float(doc["distance"]), "text": doc["text"].strip()[:450]}
+        for doc in retrieve_essay_context(essay)[:8] if doc["text"].strip() and doc["distance"] < 1.0
     ]
     if passages:
         with _cache_lock:
@@ -162,8 +163,39 @@ def assess():
 
     return jsonify({**result, "rag_used": use_guidance, "guidance_cache_hit": cache_hit,
                     "references": [{"source": item["source"], "chunk": item["chunk"],
-                                    "excerpt": item["text"][:180]} for item in passages]})
+                                    "distance": item["distance"], "excerpt": item["text"][:180]} for item in passages]})
 
+
+
+@app.get("/api/status")
+def service_status():
+    if not authorized():
+        return jsonify(error="unauthorized"), 401
+
+    status = {"flask": "online", "ollama": "offline", "language_tool": "offline",
+              "chroma": "offline", "models": [], "embedding": EMBED_MODEL, "passages": None}
+    try:
+        response = requests.get(OLLAMA_URL.rstrip("/") + "/api/tags", timeout=(1, 2))
+        response.raise_for_status()
+        entries = response.json()["models"]
+        status["models"] = [item["name"] for item in entries]
+        status["ollama"] = "online"
+    except (requests.RequestException, KeyError, TypeError, ValueError):
+        pass
+    try:
+        response = requests.get(LANGUAGETOOL_URL.rstrip("/") + "/v2/languages", timeout=(1, 2))
+        response.raise_for_status()
+        languages = response.json()
+        if isinstance(languages, list) and languages:
+            status["language_tool"] = "online"
+    except (requests.RequestException, ValueError):
+        pass
+    try:
+        status["passages"] = collection.count()
+        status["chroma"] = "online" if status["passages"] else "empty"
+    except Exception:
+        app.logger.warning("Could not read the retrieval index.")
+    return jsonify(status)
 
 
 # Health check endpoint

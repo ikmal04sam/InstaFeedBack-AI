@@ -13,7 +13,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton asChild isActive={item.url === activeUrl}>
-                            <Link href={item.url} prefetch>
+                            <Link href={item.url} aria-current={item.url === activeUrl ? 'page' : undefined} prefetch={item.url !== '/admin'}>
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>

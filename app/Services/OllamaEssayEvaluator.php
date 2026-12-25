@@ -11,14 +11,15 @@ class OllamaEssayEvaluator
         private LanguageToolGrammarChecker $grammarChecker,
         private EssayRubric $rubric,
         private RAGService $ragService,
+        private FeedbackChecks $checks,
     ) {}
 
     /** @return array<string, mixed> */
-    public function analyze(string $essay, ?string $task = null, ?callable $onGrammarChecked = null, bool $withGuidance = true): array
+    public function analyze(string $essay, ?string $task = null, ?callable $onGrammarChecked = null, bool $withGuidance = true, ?string $model = null): array
     {
         $task = filled($task) ? trim($task) : null;
         $hasTask = $task !== null;
-        $model = (string) config('services.ollama.model');
+        $model ??= (string) config('services.ollama.model');
         $timeout = max(10, (int) config('services.ollama.timeout', 300));
         $schema = $this->schema($hasTask);
 
@@ -123,6 +124,9 @@ class OllamaEssayEvaluator
 
         $grade = $this->rubric->grade($result['rubric'], $hasTask);
 
+        $references = $withGuidance ? $this->ragService->references($response) : [];
+        $checks = $this->checks->inspect($result, $grade, $essay, $evidence, $references, $withGuidance);
+
         $sentences = preg_split('/(?<=[.!?])\s+/u', trim($essay), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return [
@@ -144,7 +148,8 @@ class OllamaEssayEvaluator
                 ],
                 'structure' => ['feedback' => $result['structure_feedback']],
                 'rag_used' => $withGuidance,
-                'references' => $withGuidance ? $this->ragService->references($response) : [],
+                'references' => $references,
+                'checks' => $checks,
                 'guidance_cache_hit' => $response->json('guidance_cache_hit') === true,
                 'suggestion_evidence' => $evidence,
             ],

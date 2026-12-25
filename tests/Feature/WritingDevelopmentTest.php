@@ -41,8 +41,13 @@ test('a background review is idempotent and keeps only exact excerpts', function
     $this->post('/essays', $draft)->assertRedirect(route('dashboard'));
     $essay = Essay::sole();
     expect($essay->analysis['suggestion_evidence'])->toBe(['Online classes', null])
+        ->and($essay->analysis['checks']['matched'])->toBe(1)
+        ->and($essay->analysis['checks']['suggestions'])->toBe(2)
+        ->and($essay->analysis['checks']['warnings'])->not->toBeEmpty()
         ->and($essay->analysis['rag_used'])->toBeTrue()
         ->and(ReviewRun::sole()->draft)->toBeNull();
+    $this->assertDatabaseCount('assessment_events', 1);
+    $this->assertDatabaseHas('assessment_events', ['channel' => 'background', 'outcome' => 'completed']);
     Http::assertSentCount(2);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('runs', 0));
 });

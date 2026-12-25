@@ -21,6 +21,7 @@ export type EssayResult = EssayRow & {
     sentence_count: number;
     level: string;
     analysis: {
+        checks?: { matched: number; suggestions: number; warnings: string[] };
         references?: Guidance[];
         suggestion_evidence?: (string | null)[];
         source?: string;

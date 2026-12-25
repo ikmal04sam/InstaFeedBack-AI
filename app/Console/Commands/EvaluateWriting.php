@@ -10,12 +10,18 @@ use RuntimeException;
 
 class EvaluateWriting extends Command
 {
-    protected $signature = 'writing:evaluate {input : JSON file containing anonymised cases} {output : New JSON results path} {--repeats=1 : Runs per condition per essay}';
+    protected $signature = 'writing:evaluate {input : JSON file containing anonymised cases} {output : New JSON results path} {--model= : Local Ollama model for this run only} {--repeats=1 : Runs per condition per essay}';
 
     protected $description = 'Compare teacher marks with matched assessments with and without retrieval';
 
     public function handle(OllamaEssayEvaluator $evaluator, AssessmentMetrics $metrics): int
     {
+        $model = $this->option('model') ?? config('services.ollama.model');
+        if (! is_string($model) || ! preg_match('~^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}$~D', $model)) {
+            $this->error('Provide an installed local model name.');
+
+            return self::FAILURE;
+        }
         $repeats = filter_var($this->option('repeats'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 20]]);
         if (! $repeats) {
             $this->error('Use 1 to 20 repetitions.');
@@ -76,7 +82,7 @@ class EvaluateWriting extends Command
                     $mode = $enabled ? 'rag' : 'baseline';
                     $start = hrtime(true);
                     try {
-                        $result = $evaluator->analyze(trim($case['content']), $case['task'] ?? null, null, $enabled);
+                        $result = $evaluator->analyze(trim($case['content']), $case['task'] ?? null, null, $enabled, $model);
                         $marks = array_map(fn ($c) => $c['score'], $result['analysis']['rubric']['components']);
                         if (isset($case['grammar']) && ! isset($row['grammar'])) {
                             $row['grammar'] = $metrics->spans($case['grammar'], $result['analysis']['grammar']['issues'] ?? []);
@@ -105,7 +111,7 @@ class EvaluateWriting extends Command
                 ];
             }
         }
-        $json = json_encode(['repeats' => $repeats, 'generated_at' => now()->toIso8601String(), 'model' => config('services.ollama.model'),
+        $json = json_encode(['repeats' => $repeats, 'generated_at' => now()->toIso8601String(), 'model' => $model,
             'rubric' => config('essay_rubric.version'), 'summary' => $summary, 'cases' => $rows], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
         $written = fwrite($out, $json);
         fclose($out);

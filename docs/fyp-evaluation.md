@@ -81,3 +81,35 @@ Use one row per participant and task. Avoid collecting names or essay text in th
 | | Find a saved review and export it | | | | |
 
 Separate usability observations, subjective ratings and scoring agreement in the report. Document unsuccessful attempts as well as successful ones.
+
+## Administration and review checks
+
+Run `php artisan migrate` on an existing installation. Restart Flask and any persistent queue workers after deploying the code. Grant access to an existing account with `php artisan admin:access user@example.com`. Append `--revoke` to remove the grant. Reload the page after a role change. Open **Administration** at `/admin` and select 7, 30 or 90 days. **Refresh** checks the local services again. The protected Flask endpoint `/api/status` checks availability, installed model names and the index size. A healthy result cannot establish that a full assessment will succeed.
+
+The selected period includes today in Malaysia time. Account and essay totals reflect the current database. Ratings are grouped by the date a review was saved. Deleted essays disappear from these counts. The daily CSV contains aggregates only. The queue panel shows current records, including failed jobs still available for retry.
+
+Monitoring starts at deployment. Each foreground or background evaluation that returns or throws records one anonymous event. Retries count separately. Completion rate divides completed evaluations by recorded attempts. Mean time divides completed_ms by completed. Queue delays, database saves, tutor calls and benchmark cases are excluded. A cancelled job may finish evaluating without saving an essay. A killed process may leave no event. Failure categories are inferred from service errors. Do not reconstruct earlier failure rates from saved essays.
+
+New reviews check selected numerical score statements and direct attributions such as “you wrote”. Unmatched suggestion excerpts are omitted and flagged. Whole-draft advice may have no matching excerpt. A prompt asks for confirmation if a correction changes detected numbers, negations or modal verbs. These rules can miss changes in meaning. The retrieval filter excludes passages with non-positive cosine similarity. Inspect the actual sources to judge relevance and ask a human reviewer to check disputed marks.
+
+## Compare installed graders
+
+Use a separate output path per model. The override applies only to the command.
+
+```powershell
+php artisan writing:evaluate storage/app/private/cases.json storage/app/private/llama-results.json --model=llama3.1:8b --repeats=3
+php artisan writing:evaluate storage/app/private/cases.json storage/app/private/muet-results.json --model=muet-grader:latest --repeats=3
+```
+
+Keep case order, hardware and services the same. Record warm-up and cache conditions. The bundled writing-smoke fixture has placeholder marks. Use it only for checking that the pipeline runs. For an accuracy comparison, use anonymised, independently marked essays and include failed cases in the report.
+
+### Local smoke test on 25 December 2026
+
+One synthetic case from `tests/Fixtures/writing-smoke.json` ran through an isolated Flask instance with a copy of the 258-passage index. Each model ran with retrieval first and then without it. All four assessments completed. Elapsed times include the grammar check.
+
+| Installed model | With retrieval | Without retrieval |
+|---|---:|---:|
+| llama3.1:8b | 159.042 s | 80.338 s |
+| muet-grader:latest | 212.718 s | 158.487 s |
+
+The first call may include model loading. Cache state and run order were uncontrolled. These observations cannot isolate retrieval overhead, estimate typical latency or establish which grader is more accurate. Memory use was not measured.
