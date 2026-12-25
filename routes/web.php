@@ -4,6 +4,7 @@ use App\Http\Controllers\AdministrationController;
 use App\Http\Controllers\EssayController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\TutorController;
+use App\Http\Controllers\UatController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -12,7 +13,12 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('uat', [UatController::class, 'index'])->name('uat.index');
+    Route::post('uat', [UatController::class, 'save'])->middleware('throttle:12,1,uat')->name('uat.save');
+    Route::delete('uat', [UatController::class, 'withdraw'])->name('uat.withdraw');
     Route::middleware('can:view-administration')->group(function () {
+        Route::get('admin/uat', [UatController::class, 'results'])->name('admin.uat');
+        Route::get('admin/uat/export', [UatController::class, 'export'])->name('admin.uat.export');
         Route::get('admin', [AdministrationController::class, 'index'])->name('admin.index');
         Route::get('admin/brief/{format}', [AdministrationController::class, 'brief'])->whereIn('format', ['html', 'csv', 'json'])->name('admin.brief');
         Route::get('admin/comparison/{format}', [AdministrationController::class, 'comparison'])->whereIn('format', ['html', 'csv', 'json'])->name('admin.comparison');

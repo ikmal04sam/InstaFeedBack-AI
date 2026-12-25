@@ -84,10 +84,15 @@ export default function Administration({ report, health }: { report: Report; hea
                         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Administration</h1>
                         <p className="mt-2 text-sm">Updated {report.as_of} MYT</p>
                     </div>
-                    <a className={primary} href={route('admin.export', { days })}>
-                        <Download size={16} />
-                        Export {days} days as CSV
-                    </a>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link className="underline" href={route('admin.uat')}>
+                            UAT results
+                        </Link>
+                        <a className={primary} href={route('admin.export', { days })}>
+                            <Download size={16} />
+                            Export {days} days as CSV
+                        </a>
+                    </div>
                 </header>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <nav aria-label="Reporting period" className="flex flex-wrap gap-1">

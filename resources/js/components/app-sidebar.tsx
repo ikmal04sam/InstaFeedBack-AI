@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { FileText, History, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, FileText, History, LayoutDashboard, ShieldCheck } from 'lucide-react';
 
 const mainNavItems: NavItem[] = [
     {
@@ -22,6 +22,7 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard?section=history',
         icon: History,
     },
+    { title: 'UAT questionnaire', url: '/uat', icon: ClipboardCheck },
 ];
 
 export function AppSidebar() {
