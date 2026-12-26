@@ -16,6 +16,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('uat', [UatController::class, 'index'])->name('uat.index');
     Route::post('uat', [UatController::class, 'save'])->middleware('throttle:12,1,uat')->name('uat.save');
     Route::delete('uat', [UatController::class, 'withdraw'])->name('uat.withdraw');
+    Route::delete('uat/earlier', [UatController::class, 'withdrawEarlier'])->name('uat.earlier.withdraw');
     Route::middleware('can:view-administration')->group(function () {
         Route::get('admin/uat', [UatController::class, 'results'])->name('admin.uat');
         Route::get('admin/uat/export', [UatController::class, 'export'])->name('admin.uat.export');

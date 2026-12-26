@@ -22,7 +22,7 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard?section=history',
         icon: History,
     },
-    { title: 'UAT questionnaire', url: '/uat', icon: ClipboardCheck },
+    { title: 'UAT & SUS survey', url: '/uat', icon: ClipboardCheck },
 ];
 
 export function AppSidebar() {

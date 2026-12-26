@@ -3,12 +3,18 @@
 namespace App\Services;
 
 use App\Models\UatResponse;
+use App\Models\UsabilityResponse;
 
 class UatReport
 {
-    public function build(bool $includeComments = false): array
+    public static function ratingLabels(bool $earlier): array
     {
-        $rows = UatResponse::query()->get(['answers'])->map(fn ($row) => $row->answers);
+        return $earlier ? config('uat.ratings') : array_merge(config('uat.ratings'), config('uat.feedback'));
+    }
+
+    public function build(bool $includeComments = false, bool $earlier = false): array
+    {
+        $rows = ($earlier ? UatResponse::query() : UsabilityResponse::query())->get(['answers'])->map(fn ($row) => $row->answers);
         $tasks = [];
         foreach (config('uat.tasks') as $i => $label) {
             $entries = $rows->map(fn ($a) => $a['tasks'][$i]);
@@ -21,7 +27,7 @@ class UatReport
                 'active' => $attempts->median('active'), 'wait' => $attempts->median('wait')];
         }
         $ratings = [];
-        foreach (config('uat.ratings') as $i => $label) {
+        foreach (self::ratingLabels($earlier) as $i => $label) {
             $values = $rows->map(fn ($a) => $a['ratings'][$i]);
             $numbers = $values->filter(fn ($v) => is_numeric($v));
             $ratings[] = ['label' => $label, 'n' => $numbers->count(), 'median' => $numbers->median(),
@@ -35,6 +41,7 @@ class UatReport
             }
         }
 
-        return ['count' => $rows->count(), 'devices' => $rows->countBy('device')->all(), 'tasks' => $tasks, 'ratings' => $ratings, 'comments' => $comments];
+        return ['earlier' => $earlier, 'sus' => $earlier ? null : SystemUsabilityScale::summary($rows),
+            'count' => $rows->count(), 'devices' => $rows->countBy('device')->all(), 'tasks' => $tasks, 'ratings' => $ratings, 'comments' => $comments];
     }
 }

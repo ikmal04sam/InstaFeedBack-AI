@@ -5,9 +5,10 @@ import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import sampleDraft from '../../../docs/phase-20/reading-draft.txt?raw';
 type Task = { outcome: string; active: string; wait: string };
-type Answers = { tasks: Task[]; device: string; ratings: string[]; comments: string[] };
-type Questions = { tasks: string[]; ratings: string[]; comments: string[] };
-export default function Uat({ questions, existing }: { questions: Questions; existing: Answers | null }) {
+type Answers = { tasks: Task[]; device: string; sus: number[]; ratings: string[]; comments: string[] };
+type Questions = { tasks: string[]; sus: string[]; ratings: string[]; comments: string[] };
+const scale = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'];
+export default function Uat({ questions, existing, earlier }: { questions: Questions; existing: Answers | null; earlier: boolean }) {
     const empty = () => ({ outcome: '', active: '', wait: '' });
     const { data, setData, post, processing, errors, isDirty } = useForm({
         device: existing?.device ?? '',
@@ -16,12 +17,14 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
             const t = existing?.tasks[i];
             return t ? { outcome: t.outcome, active: t.active ?? '', wait: t.wait ?? '' } : empty();
         }),
+        sus: questions.sus.map((_, i) => existing?.sus[i]?.toString() ?? ''),
         ratings: questions.ratings.map((_, i) => existing?.ratings[i] ?? ''),
         comments: questions.comments.map((_, i) => existing?.comments[i] ?? ''),
     });
     const [editing, edit] = useState(!existing);
     const [busy, setBusy] = useState(false);
     const observed = data.tasks.filter((t) => t.outcome).length;
+    const answered = data.sus.filter(Boolean).length;
     useEffect(() => {
         if (!editing || !isDirty || processing) return;
         const warn = (event: BeforeUnloadEvent) => {
@@ -44,14 +47,35 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
         );
     return (
         <AppLayout breadcrumbs={[{ title: 'UAT questionnaire', href: route('uat.index') }]}>
-            <Head title="UAT questionnaire" />
+            <Head title="UAT and SUS questionnaire" />
             <div className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6">
                 <header className="writing-backdrop rounded-2xl p-4 text-white sm:p-8">
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Student acceptance questionnaire</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Student acceptance and usability</h1>
                     <p className="mt-2 text-sm">
                         Share your experience of the writing review. Participation is voluntary and has no effect on your marks.
                     </p>
                 </header>
+                {earlier && (
+                    <aside className={panel}>
+                        <h2 className="font-semibold">Your earlier UAT response is saved separately</h2>
+                        <p className="my-2 text-sm">It has no usability score. Completing this survey keeps your earlier response unchanged.</p>
+                        <button
+                            className="text-sm underline"
+                            disabled={busy || processing}
+                            onClick={() => {
+                                if (!window.confirm('Withdraw only the earlier UAT response? Previous exports cannot be recalled.')) return;
+                                setBusy(true);
+                                router.delete(route('uat.earlier.withdraw'), {
+                                    preserveState: true,
+                                    preserveScroll: true,
+                                    onFinish: () => setBusy(false),
+                                });
+                            }}
+                        >
+                            Withdraw earlier UAT response
+                        </button>
+                    </aside>
+                )}
                 {!editing ? (
                     <section className={panel}>
                         <h2 className="text-xl font-semibold" role="status">
@@ -88,8 +112,12 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                             post(route('uat.save'), { preserveState: 'errors', onError: () => document.getElementById('uat-errors')?.focus() });
                         }}
                     >
-                        <nav aria-label="Questionnaire sections" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {['Tasks', 'Ratings', 'Comments', 'Review'].map((label) => (
+                        <p className={panel + ' text-sm leading-6'}>
+                            After trying the tasks, record your experience and answer the ten usability statements. Feedback ratings and comments are
+                            optional. Nothing is submitted until you consent and select Submit response.
+                        </p>
+                        <nav aria-label="Questionnaire sections" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                            {['Tasks', 'Usability', 'Ratings', 'Comments', 'Review'].map((label) => (
                                 <a key={label} className={secondary} href={'#uat-' + label.toLowerCase()}>
                                     {label}
                                 </a>
@@ -194,8 +222,63 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 );
                             })}
                         </section>
+                        <section className={panel} id="uat-usability" tabIndex={-1}>
+                            <h2 className="text-xl font-semibold">2. System Usability Scale (SUS)</h2>
+                            <p className="mt-2 text-sm leading-6">
+                                Think about InstaFeedback AI as a whole. Give your first impression for each statement. Choose 3 if you have no
+                                opinion. All ten answers are required to calculate a score.
+                            </p>
+                            <div className="my-4 flex items-center gap-3">
+                                <progress
+                                    className="min-w-0 flex-1 accent-blue-600"
+                                    value={answered}
+                                    max={questions.sus.length}
+                                    aria-label="Usability statements answered"
+                                />
+                                <span className="text-sm" role="status">
+                                    {answered} of {questions.sus.length} answered
+                                </span>
+                            </div>
+                            {questions.sus.map((statement, i) => (
+                                <fieldset key={statement} className="mb-5 min-w-0 border-t pt-2">
+                                    <legend className="float-left mb-3 w-full pt-4 font-medium">
+                                        {i + 1}. {statement}
+                                    </legend>
+                                    <div className="clear-both grid grid-cols-5 gap-1 sm:gap-3">
+                                        {scale.map((text, index) => (
+                                            <label key={text} className="relative cursor-pointer">
+                                                <input
+                                                    type="radio"
+                                                    required
+                                                    className="peer sr-only"
+                                                    name={'sus-' + i}
+                                                    value={index + 1}
+                                                    checked={data.sus[i] === String(index + 1)}
+                                                    onChange={() =>
+                                                        setData(
+                                                            'sus',
+                                                            data.sus.map((value, j) => (i === j ? String(index + 1) : value)),
+                                                        )
+                                                    }
+                                                />
+                                                <span className="flex min-h-12 items-center justify-center rounded-xl border font-semibold peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2">
+                                                    {index + 1}
+                                                    <span className="sr-only"> · {text}</span>
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <div className="text-muted-foreground mt-2 flex justify-between gap-2 text-xs" aria-hidden="true">
+                                        <span>Strongly disagree</span>
+                                        <span className="text-right">Strongly agree</span>
+                                    </div>
+                                    {data.sus[i] && <p className="mt-1 text-center text-sm font-medium">{scale[Number(data.sus[i]) - 1]}</p>}
+                                </fieldset>
+                            ))}
+                            <p className="text-muted-foreground text-xs">System Usability Scale · John Brooke (1996)</p>
+                        </section>
                         <section className={panel} id="uat-ratings" tabIndex={-1}>
-                            <h2 className="text-xl font-semibold">2. Rate your experience</h2>
+                            <h2 className="text-xl font-semibold">3. Writing experience and AI feedback</h2>
                             <p className="my-3 text-sm">
                                 All ratings are optional. Leave a question unanswered or choose No opinion if you are unsure.
                             </p>
@@ -226,7 +309,7 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                             ))}
                         </section>
                         <section className={panel} id="uat-comments" tabIndex={-1}>
-                            <h2 className="text-xl font-semibold">3. Add comments (optional)</h2>
+                            <h2 className="text-xl font-semibold">4. Add comments (optional)</h2>
                             <p className="mt-2 text-sm">Administrators can read your words. Leave out names, contact details and essay text.</p>
                             {questions.comments.map((label, i) => (
                                 <label className="mt-5 block font-medium" key={label}>
@@ -247,15 +330,15 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                             ))}
                         </section>
                         <section className={panel} id="uat-review" tabIndex={-1}>
-                            <h2 className="mb-3 text-xl font-semibold">4. Review and submit</h2>
+                            <h2 className="mb-3 text-xl font-semibold">5. Review and submit</h2>
                             <p className="mb-3 text-sm font-medium">
-                                {observed} of {questions.tasks.length} tasks recorded · {data.ratings.filter(Boolean).length} of{' '}
-                                {questions.ratings.length} ratings selected
+                                {observed} of {questions.tasks.length} tasks recorded · {answered} of {questions.sus.length} usability statements
+                                answered · {data.ratings.filter(Boolean).length} of {questions.ratings.length} ratings selected
                             </p>
                             <p className="text-sm leading-6">
-                                Your encrypted response is linked to this account so you can edit or withdraw it. Administrators see group statistics
-                                and comments without account labels. Summary downloads exclude comments. Previously exported totals cannot be
-                                recalled.
+                                Your encrypted response is linked to this account so you can edit or withdraw it. Administrators can see group
+                                statistics, individual usability scores and comments without account labels. Exports include scores but exclude
+                                comments. Previously exported results cannot be recalled.
                             </p>
                             <label className="my-4 flex items-start gap-3">
                                 <input

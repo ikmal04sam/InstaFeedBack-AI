@@ -88,7 +88,7 @@ export default function Administration({ report, health, backup, server }: { rep
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <Link className="underline" href={route('admin.uat')}>
-                            UAT results
+                            UAT &amp; SUS results
                         </Link>
                         <a className={primary} href={route('admin.export', { days })}>
                             <Download size={16} />
