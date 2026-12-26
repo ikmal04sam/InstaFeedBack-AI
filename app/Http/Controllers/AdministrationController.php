@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AdministrationReport;
+use App\Services\DatabaseBackups;
 use App\Services\EllipseReport;
 use App\Services\GradingComparison;
 use App\Services\RAGService;
@@ -25,6 +26,7 @@ class AdministrationController extends Controller
     {
         return Inertia::render('administration', [
             'report' => fn () => $report->build($this->days($request)),
+            'backup' => fn () => app(DatabaseBackups::class)->status(),
             'health' => Inertia::defer(fn () => $rag->status()),
         ]);
     }

@@ -60,7 +60,8 @@ function list(rows: [string, string | number][]) {
         </dl>
     );
 }
-export default function Administration({ report, health }: { report: Report; health?: Health }) {
+type Backup = { count: number; days: number; latest: string | null; state: 'current' | 'overdue' | 'missing' | 'failed' };
+export default function Administration({ report, health, backup }: { report: Report; health?: Health; backup: Backup }) {
     const [busy, setBusy] = useState(false);
     const { days, daily, totals: t, queue } = report;
     const attempts = t.foreground + t.background;
@@ -112,13 +113,34 @@ export default function Administration({ report, health }: { report: Report; hea
                         disabled={busy}
                         onClick={() => {
                             setBusy(true);
-                            router.reload({ only: ['report', 'health'], onFinish: () => setBusy(false) });
+                            router.reload({ only: ['report', 'health', 'backup'], onFinish: () => setBusy(false) });
                         }}
                     >
                         <RefreshCw size={15} />
                         {busy ? 'Refreshing…' : 'Refresh'}
                     </button>
                 </div>
+                <section className={panel + ' flex flex-wrap items-center justify-between gap-3'}>
+                    <div>
+                        <h2 className="text-lg font-semibold">Database backups</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {backup.latest ? 'Last encrypted backup on ' + backup.latest + ' MYT' : 'No local backup found'}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                            {backup.count} {backup.count === 1 ? 'archive' : 'archives'} · {backup.days}-day retention
+                        </p>
+                    </div>
+                    <span
+                        role="status"
+                        className={
+                            backup.state === 'current'
+                                ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                                : 'font-semibold text-amber-700 dark:text-amber-400'
+                        }
+                    >
+                        {{ current: 'Up to date', overdue: 'Backup overdue', missing: 'Backup needed', failed: 'Last backup failed' }[backup.state]}
+                    </span>
+                </section>
                 <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                     {[
                         ['Registered users', report.users, 'All time'],
