@@ -125,8 +125,16 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
     }
     const words = data.content.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu)?.length ?? 0;
     return (
-        <form className={panel + ' space-y-5'} onSubmit={submit}>
+        <form className={panel + ' space-y-5'} onSubmit={submit} aria-busy={processing || importing}>
             <fieldset disabled={processing || importing} className="min-w-0 space-y-5">
+                <div className="grid grid-cols-2 gap-2 md:hidden">
+                    <a className={secondary} href="#content">
+                        Write essay
+                    </a>
+                    <a className={secondary} href="#essay-file">
+                        Import file
+                    </a>
+                </div>
                 <div className="rounded-xl border p-3 text-sm">
                     <label className="flex cursor-pointer items-center gap-3 font-medium">
                         <input
@@ -196,7 +204,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                         <label className="font-semibold" htmlFor="content">
                             Your essay
                         </label>
-                        <span className="text-muted-foreground">
+                        <span className="text-muted-foreground" id="draft-count">
                             {words} {words === 1 ? 'word' : 'words'} · {data.content.length.toLocaleString()} / 15,000 characters
                         </span>
                     </div>
@@ -205,16 +213,24 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                         minLength={30}
                         maxLength={15000}
                         id="content"
+                        aria-describedby="draft-count draft-limit"
+                        aria-invalid={!!errors.content}
                         className={field + ' mt-2 min-h-72 text-base! leading-7'}
                         value={data.content}
                         onChange={(e) => setData('content', e.target.value)}
                         placeholder="Write or paste at least 30 characters here…"
                     />
+                    <p id="draft-limit" className="text-muted-foreground mt-2 text-xs">
+                        {data.content.trim().length < 30
+                            ? 30 - data.content.trim().length + ' more characters needed to submit.'
+                            : 'Minimum length reached.'}
+                    </p>
                 </div>
                 <label className="block text-sm">
                     Import text from TXT, DOCX or PDF (5 MB maximum)
                     <input
                         type="file"
+                        id="essay-file"
                         accept=".txt,.docx,.pdf"
                         className="file:bg-muted file:text-foreground mt-2 block w-full max-w-full min-w-0 truncate text-sm file:mr-3 file:rounded-full file:px-4 file:py-2"
                         onChange={(e) => {
@@ -227,23 +243,27 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                 <p role="status" className="text-muted-foreground text-sm">
                     {importing ? 'Reading your file…' : message}
                 </p>
-                <label className="flex items-start gap-2 text-sm">
-                    <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0"
-                        checked={data.background}
-                        disabled={requireBackgroundReview}
-                        onChange={(e) => setData('background', e.target.checked)}
-                    />
-                    Review in the background and show progress on my dashboard
-                </label>
+                {requireBackgroundReview ? (
+                    <p className="text-muted-foreground text-sm">Track your review on the dashboard after submitting.</p>
+                ) : (
+                    <label className="flex items-start gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-4 shrink-0"
+                            checked={data.background}
+                            disabled={requireBackgroundReview}
+                            onChange={(e) => setData('background', e.target.checked)}
+                        />
+                        Review in the background and show progress on my dashboard
+                    </label>
+                )}
                 {Object.values(errors).map((error) => (
                     <p key={error} role="alert" className="text-sm text-red-600 dark:text-red-300">
                         {error}
                     </p>
                 ))}
                 <div className="flex flex-wrap gap-3">
-                    <button className={primary} type="submit">
+                    <button className={primary + ' max-sm:w-full'} type="submit">
                         {processing ? <LoaderCircle className="size-4 animate-spin" /> : <Send size={16} />}
                         {processing
                             ? data.background

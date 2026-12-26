@@ -1,0 +1,17 @@
+<!doctype html><title>InstaFeedback mobile layout checks</title>
+<style>body{margin:0;font:14px system-ui;background:#dbe4ec}form{padding:10px}section{display:flex;gap:8px}iframe{border:0;background:white;height:86vh}output{display:block;padding:6px;font-size:13px}button{padding:5px}</style>
+<form><button name="w" value="320">320 px</button> <button name="w" value="390">390 px</button> <button name="w" value="768">768 px</button> <button name="dark" value="1">Dark 320</button></form>
+<section></section>
+<script>
+const q=new URLSearchParams(location.search);
+for (const [name,url] of Object.entries({Dashboard:'/dashboard',Editor:'/dashboard?section=essay-review',Report:'/dashboard?section=essay-review&essay=1',UAT:'/uat'})){
+const box=document.createElement('div'), f=document.createElement('iframe'), caption=document.createElement('output');
+f.width=Number(q.get('w'))||320;f.src=url;f.title=name;box.append(caption,f); document.querySelector('section').append(box);
+f.onload=()=>{const d=f.contentDocument;setInterval(()=>{
+if(!d.querySelector('h1')){caption.textContent=name+' loading';return}
+d.documentElement.classList.toggle('dark',q.has('dark'));
+const extra=d.documentElement.scrollWidth-d.documentElement.clientWidth;
+const small=[...d.querySelectorAll('input:not([type=checkbox]),select,textarea')].filter(e=>e.offsetWidth&&parseFloat(getComputedStyle(e).fontSize)<16);
+caption.textContent=name+' | overflow '+extra+'px | small fields '+small.length
+},500)}}
+</script>

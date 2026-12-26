@@ -191,9 +191,9 @@ export default function Dashboard({ runs, insights, essays, selectedEssay, previ
         <AppLayout breadcrumbs={[{ title: 'Dashboard', href: route('dashboard') }, ...(history || editor ? [{ title, href: url }] : [])]}>
             <Head title={title} />
             <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
-                <header className="writing-backdrop flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white sm:p-8 print:hidden">
-                    <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-                    <div className="flex flex-wrap items-center gap-4">
+                <header className="writing-backdrop flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-white sm:p-8 print:hidden">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+                    <div className="hidden flex-wrap items-center gap-4 md:flex">
                         {report && (
                             <Link className="text-sm underline" href={history ? historyUrl(filters, pagination.page) : historyUrl()}>
                                 Review history

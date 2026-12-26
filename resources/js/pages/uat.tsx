@@ -1,14 +1,15 @@
 import { field, panel, primary, secondary } from '@/components/essay-types';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import sampleDraft from '../../../docs/phase-20/reading-draft.txt?raw';
 type Task = { outcome: string; active: string; wait: string };
 type Answers = { tasks: Task[]; device: string; ratings: string[]; comments: string[] };
 type Questions = { tasks: string[]; ratings: string[]; comments: string[] };
 export default function Uat({ questions, existing }: { questions: Questions; existing: Answers | null }) {
     const empty = () => ({ outcome: '', active: '', wait: '' });
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, isDirty } = useForm({
         device: existing?.device ?? '',
         consent: false as boolean,
         tasks: questions.tasks.map((_, i) => {
@@ -21,6 +22,21 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
     const [editing, edit] = useState(!existing);
     const [busy, setBusy] = useState(false);
     const observed = data.tasks.filter((t) => t.outcome).length;
+    useEffect(() => {
+        if (!editing || !isDirty || processing) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = true;
+        };
+        window.addEventListener('beforeunload', warn);
+        const unsubscribe = router.on('before', ({ detail: { visit } }) => {
+            if (visit.method === 'get' && !visit.prefetch && !window.confirm('Leave the questionnaire and lose your unsaved changes?')) return false;
+        });
+        return () => {
+            window.removeEventListener('beforeunload', warn);
+            unsubscribe();
+        };
+    }, [editing, isDirty, processing]);
     const task = (i: number, values: Partial<Task>) =>
         setData(
             'tasks',
@@ -30,8 +46,8 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
         <AppLayout breadcrumbs={[{ title: 'UAT questionnaire', href: route('uat.index') }]}>
             <Head title="UAT questionnaire" />
             <div className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6">
-                <header className="writing-backdrop rounded-2xl p-6 text-white sm:p-8">
-                    <h1 className="text-3xl font-semibold tracking-tight">Student acceptance questionnaire</h1>
+                <header className="writing-backdrop rounded-2xl p-4 text-white sm:p-8">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Student acceptance questionnaire</h1>
                     <p className="mt-2 text-sm">
                         Share your experience of the writing review. Participation is voluntary and has no effect on your marks.
                     </p>
@@ -72,7 +88,14 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                             post(route('uat.save'), { preserveState: 'errors', onError: () => document.getElementById('uat-errors')?.focus() });
                         }}
                     >
-                        <section className={panel}>
+                        <nav aria-label="Questionnaire sections" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {['Tasks', 'Ratings', 'Comments', 'Review'].map((label) => (
+                                <a key={label} className={secondary} href={'#uat-' + label.toLowerCase()}>
+                                    {label}
+                                </a>
+                            ))}
+                        </nav>
+                        <section className={panel} id="uat-tasks" tabIndex={-1}>
                             <h2 className="text-xl font-semibold">1. Record the session</h2>
                             <p className="my-3 text-sm leading-6">
                                 Use this form after trying the tasks, or keep it open in a separate tab. Changes are saved only when you submit.
@@ -111,8 +134,15 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 </select>
                             </label>
                             <div className="my-5 flex items-center gap-3">
-                                <progress className="min-w-0 flex-1 accent-blue-600" value={observed} max={7} aria-label="Tasks recorded" />
-                                <span className="text-sm">{observed} of 7 recorded</span>
+                                <progress
+                                    className="min-w-0 flex-1 accent-blue-600"
+                                    value={observed}
+                                    max={questions.tasks.length}
+                                    aria-label="Tasks recorded"
+                                />
+                                <span className="text-sm" role="status">
+                                    {observed} of {questions.tasks.length} recorded
+                                </span>
                             </div>
                             {questions.tasks.map((label, i) => {
                                 const row = data.tasks[i];
@@ -150,6 +180,7 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                                     <input
                                                         className={field + ' mt-1 disabled:opacity-50'}
                                                         type="number"
+                                                        inputMode="numeric"
                                                         min="0"
                                                         max="86400"
                                                         disabled={row.outcome === 'Skipped'}
@@ -163,7 +194,7 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 );
                             })}
                         </section>
-                        <section className={panel}>
+                        <section className={panel} id="uat-ratings" tabIndex={-1}>
                             <h2 className="text-xl font-semibold">2. Rate your experience</h2>
                             <p className="my-3 text-sm">
                                 All ratings are optional. Leave a question unanswered or choose No opinion if you are unsure.
@@ -194,7 +225,7 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 </label>
                             ))}
                         </section>
-                        <section className={panel}>
+                        <section className={panel} id="uat-comments" tabIndex={-1}>
                             <h2 className="text-xl font-semibold">3. Add comments (optional)</h2>
                             <p className="mt-2 text-sm">Administrators can read your words. Leave out names, contact details and essay text.</p>
                             {questions.comments.map((label, i) => (
@@ -215,7 +246,12 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 </label>
                             ))}
                         </section>
-                        <section className={panel}>
+                        <section className={panel} id="uat-review" tabIndex={-1}>
+                            <h2 className="mb-3 text-xl font-semibold">4. Review and submit</h2>
+                            <p className="mb-3 text-sm font-medium">
+                                {observed} of {questions.tasks.length} tasks recorded · {data.ratings.filter(Boolean).length} of{' '}
+                                {questions.ratings.length} ratings selected
+                            </p>
                             <p className="text-sm leading-6">
                                 Your encrypted response is linked to this account so you can edit or withdraw it. Administrators see group statistics
                                 and comments without account labels. Summary downloads exclude comments. Previously exported totals cannot be
@@ -237,7 +273,8 @@ export default function Uat({ questions, existing }: { questions: Questions; exi
                                 ))}
                             </div>
                             <div className="flex flex-wrap gap-3">
-                                <button className={primary} disabled={processing}>
+                                <button className={primary + ' max-sm:w-full'} disabled={processing} aria-busy={processing}>
+                                    {processing && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}
                                     {processing ? 'Saving…' : existing ? 'Update response' : 'Submit response'}
                                 </button>
                                 {existing && (

@@ -76,7 +76,7 @@ export const primary =
 export const secondary =
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border bg-background px-4 py-2 text-sm font-medium hover:bg-accent';
 export const field =
-    'block min-w-0 w-full rounded-xl border bg-background text-base sm:text-sm px-3 py-2.5 text-sm focus:outline-2 focus:outline-blue-500';
+    'block min-w-0 w-full min-h-11 rounded-xl border bg-background px-3 py-2.5 text-base md:text-sm focus:outline-2 focus:outline-blue-500';
 export function scaleName(scale: number) {
     return scale === 60 ? 'Full assessment' : scale === 40 ? 'Provisional' : 'Legacy';
 }

@@ -30,7 +30,7 @@ export function AppSidebar() {
     const items = admin ? [...mainNavItems, { title: 'Administration', url: '/admin', icon: ShieldCheck }] : mainNavItems;
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader className="items-start py-5">
+            <SidebarHeader className="items-start py-5 max-md:pr-12">
                 <Brand />
             </SidebarHeader>
 

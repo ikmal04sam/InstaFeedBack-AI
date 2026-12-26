@@ -114,7 +114,7 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                         {essay.review_ms ? ' · Reviewed in ' + Math.ceil(essay.review_ms / 1000) + 's' : ''}
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2 print:hidden">
+                <div className="flex flex-wrap gap-2 max-sm:w-full print:hidden max-sm:[&>*]:w-full">
                     {revision === null && reviseButton}
                     <button className={secondary} onClick={() => window.print()}>
                         <Printer size={16} />
@@ -184,8 +184,8 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                 {previous && <CompareDrafts previous={previous} essay={essay} />}
             </section>
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 print:block">
-                <section id="submitted-essay" className={panel + ' self-start'}>
-                    <a href="#review-notes" className="mb-4 inline-block text-sm underline xl:hidden print:hidden">
+                <section id="submitted-essay" tabIndex={-1} className={panel + ' self-start'}>
+                    <a href="#review-notes" className="mb-2 inline-flex min-h-11 items-center text-sm underline xl:hidden print:hidden">
                         Jump to feedback
                     </a>
                     {essay.task && (
@@ -212,11 +212,26 @@ export function EssayReport({ essay, previous }: { essay: EssayResult; previous?
                         </div>
                     )}
                 </section>
-                <section id="review-notes" className={panel + ' space-y-6'}>
-                    <a href="#submitted-essay" className="inline-block text-sm underline xl:hidden print:hidden">
+                <section id="review-notes" tabIndex={-1} className={panel + ' space-y-6'}>
+                    <a href="#submitted-essay" className="inline-flex min-h-11 items-center text-sm underline xl:hidden print:hidden">
                         Back to essay
                     </a>
-                    <div role="group" aria-label="Feedback sections" className="flex flex-wrap gap-2 print:hidden">
+                    <label className="block text-sm font-medium sm:hidden print:hidden">
+                        Feedback section
+                        <select
+                            className="bg-background mt-2 block min-h-11 w-full rounded-xl border px-3"
+                            value={topic}
+                            onChange={(event) => setTopic(event.target.value)}
+                        >
+                            {topics.map((name) => (
+                                <option key={name} value={name}>
+                                    {name}
+                                    {name === 'Grammar' ? ' (' + (grammar?.issue_count ?? issues.length) + ')' : ''}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <div role="group" aria-label="Feedback sections" className="hidden flex-wrap gap-2 sm:flex print:hidden">
                         {topics.map((name) => (
                             <button
                                 key={name}
