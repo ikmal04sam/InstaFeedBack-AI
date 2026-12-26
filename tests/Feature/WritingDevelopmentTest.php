@@ -52,6 +52,18 @@ test('a background review is idempotent and keeps only exact excerpts', function
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('runs', 0));
 });
 
+test('production queues reviews even when an older client requests foreground grading', function () {
+    Queue::fake();
+    $this->app->instance('env', 'production');
+    $draft = writingSubmission();
+    $draft['background'] = false;
+    $draft['_token'] = Str::random(40);
+    $this->withSession(['_token' => $draft['_token']]);
+    $this->actingAs(User::factory()->create())->post('/essays', $draft)->assertRedirect(route('dashboard'));
+    Queue::assertPushed(ReviewEssay::class, 1);
+    Http::assertNothingSent();
+});
+
 test('queued drafts are encrypted, private and cancellable before assessment', function () {
     Queue::fake();
     $user = User::factory()->create();

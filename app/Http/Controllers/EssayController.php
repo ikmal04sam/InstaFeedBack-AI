@@ -125,6 +125,11 @@ class EssayController extends Controller
 
     public function store(Request $request, OllamaEssayEvaluator $evaluator): RedirectResponse
     {
+        // Grading can exceed the tunnel's HTTP timeout, even for older clients.
+        if (app()->isProduction()) {
+            $request->merge(['background' => true]);
+        }
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:120'],
             'revision_of' => ['nullable', 'integer', Rule::exists('essays', 'id')->where('user_id', $request->user()->id)],

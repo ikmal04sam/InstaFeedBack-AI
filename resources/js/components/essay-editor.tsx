@@ -7,7 +7,8 @@ import { readEssay } from './essay-import';
 import { field, panel, primary, secondary, type EssayResult } from './essay-types';
 
 export function EssayEditor({ original, initial, onCancel }: { original?: EssayResult; initial?: string; onCancel?: () => void }) {
-    const writer = usePage<SharedData>().props.auth.user.id;
+    const { auth, requireBackgroundReview } = usePage<SharedData>().props;
+    const writer = auth.user.id;
     const key = 'essay:' + writer + ':' + (original?.id ?? 'new');
     const base = {
         title: original?.title ?? '',
@@ -15,7 +16,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
         task: original?.task ?? '',
         revision_of: original?.id ?? null,
         token: '',
-        background: false,
+        background: requireBackgroundReview,
     };
     const [recovery, setRecovery] = useState(() => canSaveDraft(writer));
     const [saved, setSaved] = useState('');
@@ -231,6 +232,7 @@ export function EssayEditor({ original, initial, onCancel }: { original?: EssayR
                         type="checkbox"
                         className="mt-0.5 size-4 shrink-0"
                         checked={data.background}
+                        disabled={requireBackgroundReview}
                         onChange={(e) => setData('background', e.target.checked)}
                     />
                     Review in the background and show progress on my dashboard
