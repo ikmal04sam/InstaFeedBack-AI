@@ -1,0 +1,58 @@
+{
+  "mode": "fault",
+  "n": 1,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257910.329236,
+      "end": 1798257910.540101
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 1,
+        "state": "failed",
+        "owned": false,
+        "start": 1798257910.916493,
+        "end": 1798257911.007403
+      }
+    ],
+    "remaining": 0,
+    "saved": 0,
+    "events": [
+      "service"
+    ]
+  },
+  "retry": {
+    "jobs": [
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257911.917074,
+        "end": 1798257912.003229
+      }
+    ],
+    "remaining": 0,
+    "saved": 1,
+    "events": [
+      "service",
+      "completed"
+    ]
+  },
+  "samples_unix_cpu_ram": [
+    [
+      1798257911.329,
+      15.04,
+      91.46
+    ],
+    [
+      1798257912.025,
+      22.73,
+      90.95
+    ]
+  ]
+}

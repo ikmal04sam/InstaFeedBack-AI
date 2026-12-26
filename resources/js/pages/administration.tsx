@@ -1,4 +1,5 @@
 import { panel, primary, secondary } from '@/components/essay-types';
+import { ServerMonitor, type Snapshot } from '@/components/server-monitor';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Download, RefreshCw } from 'lucide-react';
@@ -61,14 +62,14 @@ function list(rows: [string, string | number][]) {
     );
 }
 type Backup = { count: number; days: number; latest: string | null; state: 'current' | 'overdue' | 'missing' | 'failed' };
-export default function Administration({ report, health, backup }: { report: Report; health?: Health; backup: Backup }) {
+export default function Administration({ report, health, backup, server }: { report: Report; health?: Health; backup: Backup; server?: Snapshot }) {
     const [busy, setBusy] = useState(false);
     const { days, daily, totals: t, queue } = report;
     const attempts = t.foreground + t.background;
     const peak = Math.max(1, ...daily.map((d) => d.saved_reviews));
     const services: [string, string][] = health
         ? [
-              ['Flask', health.flask],
+              ['RAG API · Flask', health.flask],
               ['LanguageTool', health.language_tool],
               ['Ollama', health.ollama],
               ['Grader · ' + health.model, health.grader],
@@ -113,13 +114,14 @@ export default function Administration({ report, health, backup }: { report: Rep
                         disabled={busy}
                         onClick={() => {
                             setBusy(true);
-                            router.reload({ only: ['report', 'health', 'backup'], onFinish: () => setBusy(false) });
+                            router.reload({ only: ['report', 'health', 'backup', 'server'], onFinish: () => setBusy(false) });
                         }}
                     >
                         <RefreshCw size={15} />
                         {busy ? 'Refreshing…' : 'Refresh'}
                     </button>
                 </div>
+                <ServerMonitor server={server} queue={queue} />
                 <section className={panel + ' flex flex-wrap items-center justify-between gap-3'}>
                     <div>
                         <h2 className="text-lg font-semibold">Database backups</h2>
@@ -279,12 +281,6 @@ export default function Administration({ report, health, backup }: { report: Rep
                                 {report.ratings[n] ?? 0}
                             </div>
                         ))}
-                        <h2 className="mt-7 text-lg font-semibold">Background jobs · current</h2>
-                        {list([
-                            ['Waiting', queue.waiting],
-                            ['Running', queue.running],
-                            ['Failed records', queue.failed],
-                        ])}
                     </section>
                 </div>
                 {report.ellipse && (

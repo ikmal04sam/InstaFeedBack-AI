@@ -1,0 +1,98 @@
+{
+  "mode": "fixture",
+  "n": 5,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257866.590584,
+      "end": 1798257867.005889
+    },
+    {
+      "writer": 2,
+      "run": 5,
+      "start": 1798257866.590572,
+      "end": 1798257867.099355
+    },
+    {
+      "writer": 3,
+      "run": 4,
+      "start": 1798257866.59056,
+      "end": 1798257867.012835
+    },
+    {
+      "writer": 4,
+      "run": 2,
+      "start": 1798257866.590564,
+      "end": 1798257867.013121
+    },
+    {
+      "writer": 5,
+      "run": 3,
+      "start": 1798257866.590572,
+      "end": 1798257867.011324
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257867.579114,
+        "end": 1798257867.683049
+      },
+      {
+        "run": 3,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257867.694164,
+        "end": 1798257867.717071
+      },
+      {
+        "run": 2,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257867.725565,
+        "end": 1798257867.765289
+      },
+      {
+        "run": 4,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257867.773849,
+        "end": 1798257867.795346
+      },
+      {
+        "run": 5,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257867.822782,
+        "end": 1798257867.847578
+      }
+    ],
+    "remaining": 0,
+    "saved": 5,
+    "events": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed"
+    ]
+  },
+  "retry": null,
+  "samples_unix_cpu_ram": [
+    [
+      1798257867.585,
+      62.89,
+      90.09
+    ],
+    [
+      1798257867.868,
+      32.41,
+      90.13
+    ]
+  ]
+}

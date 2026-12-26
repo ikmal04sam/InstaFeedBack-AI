@@ -62,6 +62,7 @@ class AdministrationReport
             }
         }
         $queue = ReviewRun::where('state', '!=', 'completed')->selectRaw('state,count(*) as amount')->groupBy('state')->pluck('amount', 'state');
+        $interrupted = ReviewRun::whereIn('state', ['checking', 'assessing'])->where('updated_at', '<', now()->subMinutes(10))->count();
 
         return [
             'brief' => app(GradingComparison::class)->published(true),
@@ -70,7 +71,12 @@ class AdministrationReport
             'days' => $days, 'daily' => array_values($daily), 'totals' => $totals,
             'users' => User::count(), 'essays' => Essay::count(),
             'ratings' => Essay::where('created_at', '>=', $since)->whereNotNull('rating')->selectRaw('rating,count(*) as amount')->groupBy('rating')->pluck('amount', 'rating'),
-            'queue' => ['waiting' => $queue['queued'] ?? 0, 'running' => ($queue['checking'] ?? 0) + ($queue['assessing'] ?? 0), 'failed' => $queue['failed'] ?? 0],
+            'queue' => [
+                'waiting' => $queue['queued'] ?? 0,
+                'running' => max(0, ($queue['checking'] ?? 0) + ($queue['assessing'] ?? 0) - $interrupted),
+                'interrupted' => $interrupted,
+                'failed' => $queue['failed'] ?? 0,
+            ],
             'since' => DB::table('assessment_events')->min('recorded_at'),
             'as_of' => $now->format('j M Y, H:i'),
         ];

@@ -1,0 +1,61 @@
+{
+  "mode": "duplicate",
+  "n": 5,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257907.247893,
+      "end": 1798257907.581534
+    },
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257907.247909,
+      "end": 1798257907.560349
+    },
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257907.24788,
+      "end": 1798257907.568427
+    },
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257907.247893,
+      "end": 1798257907.55197
+    },
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257907.247887,
+      "end": 1798257907.575577
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257907.953855,
+        "end": 1798257908.032982
+      }
+    ],
+    "remaining": 0,
+    "saved": 1,
+    "events": [
+      "completed"
+    ]
+  },
+  "retry": null,
+  "samples_unix_cpu_ram": [
+    [
+      1798257908.052,
+      31.41,
+      91.24
+    ]
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "mode": "fixture",
+  "n": 2,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257897.403386,
+      "end": 1798257897.6378
+    },
+    {
+      "writer": 2,
+      "run": 2,
+      "start": 1798257897.403383,
+      "end": 1798257897.637743
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 2,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257898.071658,
+        "end": 1798257898.164122
+      },
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257898.172743,
+        "end": 1798257898.194603
+      }
+    ],
+    "remaining": 0,
+    "saved": 2,
+    "events": [
+      "completed",
+      "completed"
+    ]
+  },
+  "retry": null,
+  "samples_unix_cpu_ram": [
+    [
+      1798257898.217,
+      31.86,
+      91.62
+    ]
+  ]
+}

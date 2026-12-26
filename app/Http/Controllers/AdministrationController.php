@@ -7,6 +7,7 @@ use App\Services\DatabaseBackups;
 use App\Services\EllipseReport;
 use App\Services\GradingComparison;
 use App\Services\RAGService;
+use App\Services\ServerHealth;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +29,7 @@ class AdministrationController extends Controller
             'report' => fn () => $report->build($this->days($request)),
             'backup' => fn () => app(DatabaseBackups::class)->status(),
             'health' => Inertia::defer(fn () => $rag->status()),
+            'server' => Inertia::defer(fn () => app(ServerHealth::class)->snapshot(), 'server'),
         ]);
     }
 
