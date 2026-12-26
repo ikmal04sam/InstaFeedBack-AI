@@ -8,6 +8,7 @@ use App\Models\ReviewRun;
 use App\Models\TutorTurn;
 use App\Services\AssessmentMonitor;
 use App\Services\OllamaEssayEvaluator;
+use App\Services\ReviewProgress;
 use App\Services\WritingInsights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,12 @@ class EssayController extends Controller
 {
     public function index(Request $request): Response
     {
+        $runs = fn () => app(ReviewProgress::class)->forWriter($request->user()->id);
+        if ($request->header('X-Inertia') && $request->header('X-Inertia-Partial-Component') === 'dashboard'
+            && $request->header('X-Inertia-Partial-Data') === 'runs') {
+            return Inertia::render('dashboard', ['runs' => $runs]);
+        }
+
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'date' => ['nullable', 'date_format:Y-m-d'],
@@ -68,10 +75,7 @@ class EssayController extends Controller
         $change = $series->isEmpty() ? 0 : round($latest - $series->first()['score_percentage'], 1);
 
         return Inertia::render('dashboard', [
-            'runs' => fn () => ReviewRun::where('user_id', $user->id)->where('state', '!=', 'completed')->latest()->get()
-                ->map(fn ($run) => ['id' => $run->id, 'title' => $run->draft['title'] ?? 'Untitled essay',
-                    'state' => $run->interrupted() ? 'failed' : $run->state,
-                    'stale' => $run->updated_at->lt(now()->subMinutes(8))]),
+            'runs' => $runs,
             'insights' => fn () => $request->has('section') ? null : app(WritingInsights::class)->forWriter($user, $scale),
             'essays' => $items,
             'filters' => $filters,

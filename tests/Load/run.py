@@ -3,6 +3,7 @@ import argparse
 import ctypes as c
 import datetime
 import json
+import os
 import pathlib
 import secrets
 import subprocess as sp
@@ -103,7 +104,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['real', 'fixture', 'fault', 'duplicate'])
     parser.add_argument('n', type=int, choices=[1, 2, 5, 10])
+    parser.add_argument('--short-context', action='store_true', help='Run the Phase 26 adaptive context benchmark')
     args = parser.parse_args()
+    os.environ['OLLAMA_SHORT_CONTEXT'] = 'true' if args.short_context else 'false'
+    if args.short_context:
+        out = root / 'docs' / 'phase-26'
+        out.mkdir(exist_ok=True)
     if (args.mode == 'real' and args.n > 2) or (args.mode == 'fault' and args.n != 1):
         parser.error('Use at most two real submissions or one injected failure.')
     run(args.n, args.mode)

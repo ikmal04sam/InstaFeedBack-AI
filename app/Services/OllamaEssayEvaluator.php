@@ -65,7 +65,7 @@ class OllamaEssayEvaluator
             $submission['task'] = $task;
         }
 
-        $response = $this->ragService->assess([
+        $payload = [
             'evaluation_without_guidance' => ! $withGuidance,
             'model' => $model,
             'stream' => false,
@@ -75,7 +75,21 @@ class OllamaEssayEvaluator
                 ['role' => 'system', 'content' => $compact ? $this->focusedInstructions() : $this->instructions().' '.$this->rubric->instructions($hasTask).' Return only JSON matching this schema: '.json_encode($promptSchema, JSON_THROW_ON_ERROR)],
                 ['role' => 'user', 'content' => json_encode($submission, JSON_THROW_ON_ERROR)],
             ],
-        ], $timeout);
+        ];
+        // Only the short provisional path was profiled. Keep task scoring and research runs unchanged.
+        $small = $onGrammarChecked && ! $hasTask && $withGuidance && $model === 'llama3.1:8b'
+            && $profile === 'original' && config('services.ollama.short_context', true)
+            && strlen($payload['messages'][0]['content']) <= 8000
+            && strlen($payload['messages'][1]['content']) <= 2000;
+        if ($small) {
+            $payload['options']['num_ctx'] = 8192;
+        }
+        $response = $this->ragService->assess($payload, $timeout);
+        // Check the actual token count after retrieval. Never accept a result near the context limit.
+        if ($small && $response->successful() && (int) $response->json('prompt_eval_count') >= 8192 - 1536) {
+            $payload['options']['num_ctx'] = 16384;
+            $response = $this->ragService->assess($payload, $timeout);
+        }
 
         if ($response->json('error') === 'model_unavailable') {
             throw new RuntimeException('The configured Ollama model is unavailable. Install the model specified in OLLAMA_MODEL.');

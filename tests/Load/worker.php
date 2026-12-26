@@ -110,6 +110,18 @@ if ($arg !== 'real') {
     ]);
 }
 $queue = Queue::connection('database');
+$observations = [];
+Illuminate\Support\Facades\Event::listen(Illuminate\Http\Client\Events\ResponseReceived::class,
+    function ($event) use (&$observations) {
+        if (str_ends_with($event->request->url(), '/api/assess')) {
+            $observations[] = [
+                'context' => $event->request->data()['options']['num_ctx'],
+                'prompt_tokens' => $event->response->json('prompt_eval_count'),
+                'output_tokens' => $event->response->json('eval_count'),
+                'finish' => $event->response->json('done_reason'),
+            ];
+        }
+    });
 $expected = DB::table('jobs')->orderBy('id')->pluck('id')->all();
 $rows = [];
 foreach ($expected as $index => $jobId) {
@@ -128,5 +140,5 @@ foreach ($expected as $index => $jobId) {
     $rows[] = ['run' => $id, 'state' => $run->state, 'owned' => $owned, 'start' => $start, 'end' => $end];
     fwrite(STDERR, 'Job '.($index + 1).' '.$run->state.' '.round($end - $start, 2)." s\n");
 }
-echo json_encode(['jobs' => $rows, 'remaining' => DB::table('jobs')->count(), 'saved' => Essay::count(),
+echo json_encode(['jobs' => $rows, 'model_calls' => $observations, 'remaining' => DB::table('jobs')->count(), 'saved' => Essay::count(),
     'events' => DB::table('assessment_events')->pluck('outcome')]);

@@ -1,9 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { panel, reviewUrl, secondary } from './essay-types';
 import { WritingQuiz, type Quiz } from './writing-quiz';
 
-export type Run = { id: number; state: 'checking' | 'assessing' | 'queued' | 'failed'; stale: boolean; title: string };
+export type Run = {
+    id: number;
+    state: 'checking' | 'assessing' | 'queued' | 'failed';
+    stale: boolean;
+    title: string;
+    ahead: number | null;
+    minutes: number | null;
+};
 const steps = {
     checking: 'Checking grammar',
     assessing: 'Preparing feedback',
@@ -23,14 +30,33 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
         );
     }
     const [immediate, setImmediate] = useState<number | null>(null);
-    const pending = immediate === null && runs.some((run) => run.state !== 'failed');
+    const active = runs.find((run) => run.state !== 'failed');
+    const pending = immediate === null ? active?.id : undefined;
+    const delay = active?.state === 'queued' && active.ahead ? 12000 : 5000;
+    const previous = useRef(pending);
+    useEffect(() => {
+        const finished = previous.current;
+        previous.current = pending;
+        if (finished && !runs.some((run) => run.id === finished)) {
+            router.reload({ only: ['essays', 'pagination', 'insights', 'dashboardSummary'] });
+        }
+    }, [pending, runs]);
+
     useEffect(() => {
         if (!pending) return;
+        let loading = false;
         const timer = setInterval(() => {
-            if (document.visibilityState === 'visible') router.reload({ only: ['runs', 'essays', 'pagination', 'insights', 'dashboardSummary'] });
-        }, 5000);
+            if (document.visibilityState !== 'visible' || loading) return;
+            loading = true;
+            router.reload({
+                only: ['runs'],
+                onFinish: () => {
+                    loading = false;
+                },
+            });
+        }, delay);
         return () => clearInterval(timer);
-    }, [pending]);
+    }, [pending, delay]);
     if (!runs.length) return null;
     return (
         <section className={panel + ' print:hidden'}>
@@ -42,10 +68,39 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
             )}
             {runs.map((run) => (
                 <div key={run.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
-                    <div className="min-w-0 break-words">
+                    <div className="min-w-0 flex-1 basis-64 break-words">
                         <strong>{run.title}</strong>
-                        <p role="status">{immediate === run.id ? 'Reviewing now. Keep this page open.' : steps[run.state]}</p>
-                        {run.stale && run.state !== 'failed' && <p>This is taking longer than usual. Check that the review worker is running.</p>}
+                        <p role="status" className="mt-1 font-medium">
+                            {immediate === run.id ? 'Reviewing now. Keep this page open.' : steps[run.state]}
+                            {run.ahead !== null && (run.ahead === 0 ? ' · Next in line' : ' · ' + run.ahead + ' ahead')}
+                        </p>
+                        {run.state !== 'failed' && (
+                            <>
+                                <ol aria-label="Review progress" className="my-3 flex gap-2">
+                                    {(['queued', 'checking', 'assessing'] as const).map((stage, i) => {
+                                        const current = ['queued', 'checking', 'assessing'].indexOf(run.state);
+                                        return (
+                                            <li
+                                                key={stage}
+                                                aria-current={stage === run.state ? 'step' : undefined}
+                                                className={
+                                                    'flex-1 border-t-4 pt-1 text-xs ' +
+                                                    (i <= current ? 'border-blue-500 font-medium' : 'border-muted text-muted-foreground')
+                                                }
+                                            >
+                                                {['Queue', 'Grammar', 'Feedback'][i]}
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                                <p className="text-muted-foreground text-xs">
+                                    {run.minutes
+                                        ? 'About ' + run.minutes + (run.minutes === 1 ? ' minute' : ' minutes') + ' until feedback is ready.'
+                                        : 'Taking longer than estimated.'}{' '}
+                                    Your draft is saved. You can return to the dashboard later.
+                                </p>
+                            </>
+                        )}
                     </div>
                     <fieldset disabled={immediate !== null} className="flex min-w-0 flex-wrap gap-2">
                         {!requireBackgroundReview && (run.state === 'queued' || run.state === 'failed') && (
