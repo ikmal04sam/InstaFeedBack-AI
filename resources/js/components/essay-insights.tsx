@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { panel, reviewUrl, secondary } from './essay-types';
 import { WritingQuiz, type Quiz } from './writing-quiz';
@@ -11,6 +11,7 @@ const steps = {
     failed: 'Review interrupted. Your draft is stored for retry.',
 };
 export function ReviewQueue({ runs }: { runs: Run[] }) {
+    const { requireBackgroundReview } = usePage().props;
     const [retryError, setRetryError] = useState('');
     function retry(id: number, immediate: boolean) {
         setRetryError('');
@@ -47,7 +48,7 @@ export function ReviewQueue({ runs }: { runs: Run[] }) {
                         {run.stale && run.state !== 'failed' && <p>This is taking longer than usual. Check that the review worker is running.</p>}
                     </div>
                     <fieldset disabled={immediate !== null} className="flex min-w-0 flex-wrap gap-2">
-                        {(run.state === 'queued' || run.state === 'failed') && (
+                        {!requireBackgroundReview && (run.state === 'queued' || run.state === 'failed') && (
                             <button className={secondary} onClick={() => retry(run.id, true)}>
                                 Review here now
                             </button>

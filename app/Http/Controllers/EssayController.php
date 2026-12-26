@@ -13,8 +13,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -131,21 +133,34 @@ class EssayController extends Controller
         }
 
         $validated = $request->validate([
-            'title' => ['nullable', 'string', 'max:120'],
+            'title' => ['nullable', 'string', 'max:120', 'not_regex:/[\x00-\x1F]/'],
             'revision_of' => ['nullable', 'integer', Rule::exists('essays', 'id')->where('user_id', $request->user()->id)],
             'token' => ['nullable', 'uuid', Rule::requiredIf($request->boolean('background'))],
             'background' => ['sometimes', 'boolean'],
-            'content' => ['required', 'string', 'min:30', 'max:15000'],
-            'task' => ['nullable', 'string', 'max:3000'],
+            'content' => ['required', 'string', 'min:30', 'max:15000', 'not_regex:/[\x00-\x08\x0B\x0E-\x1F]/', 'regex:/\p{L}/u'],
+            'task' => ['nullable', 'string', 'max:3000', 'not_regex:/[\x00-\x08\x0B\x0E-\x1F]/'],
+            'file' => ['prohibited'],
+        ], [
+            'content.regex' => 'Include readable essay text.',
+            'content.not_regex' => 'Remove binary or control characters from the essay.',
+            'file.prohibited' => 'Import the file in the editor and submit its text.',
         ]);
         $task = filled($validated['task'] ?? null) ? trim($validated['task']) : null;
 
         if ($request->boolean('background')) {
-            $run = ReviewRun::firstOrCreate(['user_id' => $request->user()->id, 'token' => $validated['token']],
-                ['draft' => array_intersect_key($validated, array_flip(['title', 'task', 'content', 'revision_of']))]);
-            if ($run->wasRecentlyCreated) {
+            DB::transaction(function () use ($request, $validated) {
+                $user = $request->user();
+                $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+                $key = ['user_id' => $user->id, 'token' => $validated['token']];
+                if (ReviewRun::where($key)->exists()) {
+                    return;
+                }
+                $this->requireAvailableSlot($user->id, 'content');
+                $run = ReviewRun::create($key + [
+                    'draft' => array_intersect_key($validated, array_flip(['title', 'task', 'content', 'revision_of'])),
+                ]);
                 ReviewEssay::dispatch($run->id);
-            }
+            });
 
             return to_route('dashboard');
         }
@@ -181,7 +196,7 @@ class EssayController extends Controller
     {
         $record = $request->user()->essays()->findOrFail($essay);
         $fields = $request->validate([
-            'title' => ['sometimes', 'required', 'string', 'max:120'],
+            'title' => ['sometimes', 'required', 'string', 'max:120', 'not_regex:/[\x00-\x1F]/'],
             'rating' => ['sometimes', 'integer', 'between:1,5'],
             'rating_note' => ['nullable', 'string', 'max:500'],
         ]);
@@ -198,6 +213,16 @@ class EssayController extends Controller
         return to_route('dashboard', ['section' => 'history']);
     }
 
+    // Serialize submissions and retries on the same PostgreSQL user row.
+    private function requireAvailableSlot(int $userId, string $field): void
+    {
+        if (ReviewRun::where('user_id', $userId)->whereIn('state', ['queued', 'checking', 'assessing'])->exists()) {
+            throw ValidationException::withMessages([
+                $field => 'A review is already in progress. Check your dashboard before submitting again.',
+            ]);
+        }
+    }
+
     public function retry(Request $request, int $id): RedirectResponse
     {
         $run = ReviewRun::where('user_id', $request->user()->id)->findOrFail($id);
@@ -206,7 +231,7 @@ class EssayController extends Controller
                 ->update(['state' => 'failed']);
             $run->refresh();
         }
-        if ($request->boolean('immediate') && in_array($run->state, ['queued', 'failed'], true)) {
+        if (! app()->isProduction() && $request->boolean('immediate') && in_array($run->state, ['queued', 'failed'], true)) {
             ReviewRun::whereKey($id)->where('state', 'failed')->update(['state' => 'queued']);
             // The worker and this request compete for the same atomic queued-to-checking transition.
             ReviewEssay::dispatchSync($id);
@@ -217,9 +242,16 @@ class EssayController extends Controller
 
             return back();
         }
-        if (ReviewRun::whereKey($run->id)->where('state', 'failed')->update(['state' => 'queued'])) {
-            ReviewEssay::dispatch($id);
-        }
+        DB::transaction(function () use ($request, $id) {
+            $user = $request->user();
+            $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            if (ReviewRun::whereKey($id)->where('state', 'failed')->exists()) {
+                $this->requireAvailableSlot($user->id, 'retry');
+                if (ReviewRun::whereKey($id)->where('state', 'failed')->update(['state' => 'queued'])) {
+                    ReviewEssay::dispatch($id);
+                }
+            }
+        });
 
         return back();
     }

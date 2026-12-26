@@ -126,3 +126,14 @@ test('benchmark repeats paired cases without counting the same grammar annotatio
         }
     }
 });
+
+test('a writer cannot run two tutor questions at once', function () {
+    $writer = User::factory()->create();
+    $lock = Illuminate\Support\Facades\Cache::lock('tutor:'.$writer->id, 540);
+    expect($lock->get())->toBeTrue();
+    $this->actingAs($writer)->post(route('tutor.ask', learningEssay($writer)), [
+        'question' => 'How can I improve this sentence?',
+    ])->assertSessionHasErrors('question');
+    Http::assertNothingSent();
+    $lock->release();
+});

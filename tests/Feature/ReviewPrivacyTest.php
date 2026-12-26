@@ -36,6 +36,7 @@ test('assessment limits apply per writer to submissions and retries together', f
     $data = ['background' => true, 'content' => 'A full essay draft for a scheduled review by the writing tutor.'];
     for ($i = 0; $i < 6; $i++) {
         $this->post('/essays', $data + ['token' => (string) Str::uuid()])->assertSessionHasNoErrors();
+        App\Models\ReviewRun::where('state', 'queued')->update(['state' => 'completed', 'draft' => null]);
     }
     $this->postJson('/essays', $data)->assertStatus(429)->assertHeader('Retry-After');
     $this->from('/dashboard')->post('/reviews/1/retry')->assertRedirect('/dashboard')->assertSessionHasErrors('retry');
