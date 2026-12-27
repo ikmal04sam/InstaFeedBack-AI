@@ -3,15 +3,15 @@
 return [
 
     'languagetool' => [
-        'base_url' => env('LANGUAGETOOL_BASE_URL', 'http://127.0.0.1:8081'),
         'language' => env('LANGUAGETOOL_LANGUAGE', 'en-GB'),
         'timeout' => (int) env('LANGUAGETOOL_TIMEOUT', 30),
     ],
 
     'ollama' => [
-        'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
+        'provisional' => env('OLLAMA_PROVISIONAL_PROFILE', 'original'),
+        'short_context' => env('OLLAMA_SHORT_CONTEXT', true),
         'model' => env('OLLAMA_MODEL', 'llama3.1:8b'),
-        'timeout' => (int) env('OLLAMA_TIMEOUT', 180),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 300),
     ],
 
     /*
@@ -45,6 +45,12 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    'rag' => [
+        'url' => env('RAG_API_URL', 'http://127.0.0.1:5001'),
+        'timeout' => (int) env('RAG_API_TIMEOUT', 410),
+        'key' => env('RAG_API_KEY'),
     ],
 
 ];

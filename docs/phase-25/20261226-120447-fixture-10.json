@@ -1,0 +1,178 @@
+{
+  "mode": "fixture",
+  "n": 10,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 7,
+      "start": 1798257884.323729,
+      "end": 1798257886.670548
+    },
+    {
+      "writer": 2,
+      "run": 4,
+      "start": 1798257884.323783,
+      "end": 1798257886.670459
+    },
+    {
+      "writer": 3,
+      "run": 10,
+      "start": 1798257884.323837,
+      "end": 1798257886.671212
+    },
+    {
+      "writer": 4,
+      "run": 2,
+      "start": 1798257884.323782,
+      "end": 1798257886.670459
+    },
+    {
+      "writer": 5,
+      "run": 1,
+      "start": 1798257884.323822,
+      "end": 1798257886.671048
+    },
+    {
+      "writer": 6,
+      "run": 8,
+      "start": 1798257884.323926,
+      "end": 1798257886.671175
+    },
+    {
+      "writer": 7,
+      "run": 3,
+      "start": 1798257884.323729,
+      "end": 1798257886.671175
+    },
+    {
+      "writer": 8,
+      "run": 5,
+      "start": 1798257884.323785,
+      "end": 1798257886.670731
+    },
+    {
+      "writer": 9,
+      "run": 9,
+      "start": 1798257884.323932,
+      "end": 1798257886.671235
+    },
+    {
+      "writer": 10,
+      "run": 6,
+      "start": 1798257884.323729,
+      "end": 1798257886.670486
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 2,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.187761,
+        "end": 1798257887.269821
+      },
+      {
+        "run": 4,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.27741,
+        "end": 1798257887.297264
+      },
+      {
+        "run": 3,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.304463,
+        "end": 1798257887.323564
+      },
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.3315,
+        "end": 1798257887.350385
+      },
+      {
+        "run": 5,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.35741,
+        "end": 1798257887.377457
+      },
+      {
+        "run": 7,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.385008,
+        "end": 1798257887.403957
+      },
+      {
+        "run": 6,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.4114,
+        "end": 1798257887.430368
+      },
+      {
+        "run": 8,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.437556,
+        "end": 1798257887.456606
+      },
+      {
+        "run": 10,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.464402,
+        "end": 1798257887.483226
+      },
+      {
+        "run": 9,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257887.490397,
+        "end": 1798257887.509115
+      }
+    ],
+    "remaining": 0,
+    "saved": 10,
+    "events": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed"
+    ]
+  },
+  "retry": null,
+  "samples_unix_cpu_ram": [
+    [
+      1798257885.321,
+      88.41,
+      94.11
+    ],
+    [
+      1798257886.325,
+      60.0,
+      93.85
+    ],
+    [
+      1798257887.325,
+      36.59,
+      91.79
+    ],
+    [
+      1798257887.529,
+      16.99,
+      91.61
+    ]
+  ]
+}

@@ -157,3 +157,84 @@
         @apply bg-background text-foreground;
     }
 }
+
+.dark {
+    color-scheme: dark;
+}
+
+.student-workspace :is(button, a, summary, select, textarea, input):focus-visible {
+    outline: 3px solid #3984f7;
+    outline-offset: 3px;
+}
+
+@media screen and (max-width: 1024px) {
+    .student-workspace :is(input, textarea, select) {
+        font-size: 1rem;
+        max-width: 100%;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    .student-workspace {
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+        overflow-wrap: anywhere;
+    }
+    .mobile-shortcuts {
+        padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
+    }
+    .student-workspace:has(:is(input:not([type=checkbox]), textarea, select):focus) .mobile-shortcuts {
+        display: none;
+    }
+    .student-workspace :is(a, button, input, select, textarea, summary, [id]) {
+        scroll-margin-block: 1rem 6rem;
+    }
+    .student-workspace button:not([role=radio], [aria-label^="Correction "]), .student-workspace summary {
+        min-height: 2.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+.writing-backdrop {
+    background:
+        radial-gradient(ellipse 75% 65% at 100% -8%, #487aff 0%, #103cba 28%, transparent 75%),
+        radial-gradient(ellipse 44% 65% at 0% 85%, #071e64, transparent 80%), radial-gradient(ellipse 65% 48% at 32% -14%, #0b227b, transparent),
+        #020309;
+}
+
+main:has(.essay-report),
+main:has(.writing-backdrop) {
+    min-width: 0;
+}
+
+@media print {
+    body:has(.essay-report) :is([data-side][data-state], main > header) {
+        display: none !important;
+    }
+    body:has(.essay-report) :is(#app > div, main, main > div) {
+        display: block !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    body:has(.essay-report),
+    body:has(.essay-report) * {
+        background: white !important;
+        color: black !important;
+        box-shadow: none !important;
+        border-color: #ddd !important;
+    }
+    .essay-report h3 {
+        break-after: avoid;
+    }
+    .essay-report li {
+        break-inside: avoid;
+    }
+}

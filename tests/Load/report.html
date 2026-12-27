@@ -1,0 +1,73 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstaFeedback AI | Multi-user performance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:#142d42;font:16px/1.5 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:28px 18px}header,section{border-radius:16px;padding:clamp(16px,3vw,32px);background:white;margin-bottom:16px}
+header{background:#102e46;color:white;border-bottom:5px solid #1db294}header small{color:#83edd4;font-weight:700;letter-spacing:.13em}
+h1,h2,p{margin:0 0 .65rem}h1{font-size:clamp(24px,5vw,38px);line-height:1.14;margin-top:.5rem}h2{font-size:20px}p:last-child{margin-bottom:0}
+header p{color:#d1e4ed}small,.note{font-size:14px;color:#4d6473}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:15px 0}
+.metric{padding:13px;background:#edf6f6;border-radius:10px}.metric strong{display:block;font-size:24px;color:#006958}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+td,th{padding:10px 8px;border-bottom:1px solid #dce4ea}th:first-child,td:first-child{text-align:left}
+th{background:#edf3f7}label{display:block;font-weight:600}input{width:100%;accent-color:#047760}
+output{font-size:24px;font-weight:700;color:#006958}a{color:#035f8a}section{break-inside:avoid}
+.bar{display:flex;background:#f1f3f7;height:20px;border-radius:4px;overflow:hidden;margin:4px 0 10px}
+.wait{background:#9bbbd6}.grade{background:#007d69}
+@media print{main{padding:0}body{background:white;font-size:12px}section,header{padding:12px;margin:4px 0}*{print-color-adjust:exact}input{display:none}}
+</style>
+<main>
+<header><small>INSTAFEEDBACK AI &nbsp; / &nbsp; PHASE 25</small>
+<h1>Multi-user assessment performance</h1>
+<p>Local Laravel and PostgreSQL benchmark · Synthetic essays · One grading worker</p></header>
+<section><h2>Two students submitting together</h2>
+<p>Real LanguageTool, retrieval and Ollama grading with llama3.1:8b. Times start at submission and exclude student login and internet latency.</p>
+<div class="grid" id="metrics"></div><div id="chart"></div>
+<p class="note">Light blue shows time before grading. Green shows worker processing time. Bars share one time scale.</p>
+<div class="scroll"><table><thead><tr><th>Job order</th><th>Submit (ms)</th><th>Queue (s)</th><th>Grade (s)</th><th>Total (s)</th><th>Outcome</th></tr></thead><tbody id="jobs"></tbody></table></div>
+<p class="note" id="sample"></p></section>
+<section id="estimate"><h2>Plan a classroom demonstration</h2>
+<label for="size">Simultaneous students · <span id="n">2</span></label>
+<input type="range" min="1" max="10" value="2" id="size">
+<p>Estimated time until the last review finishes</p><output id="elapsed" for="size"></output>
+<p class="note">Projection only. Multiplies the observed mean service time by the number of students. Assumes an empty queue, similar short essays, no retries and one worker. Two observations cannot establish maximum capacity.</p></section>
+<section><h2>Submission bursts with simulated grading</h2>
+<p>Separate Laravel processes submitted requests together. Fixed API responses isolated application and queue handling from model speed.</p>
+<div class="scroll"><table><thead><tr><th>Writers</th><th>Trials</th><th>Saved / sent</th><th>Median (ms)</th><th>95th percentile (ms)</th></tr></thead><tbody id="bursts"></tbody></table></div>
+<p class="note">Submission latency uses the nearest-rank percentile. At small sample sizes the 95th percentile often equals the maximum.</p></section>
+<section><h2>Recovery and consistency</h2><div id="checks"></div>
+<p class="note">See <a href="README.md">test method</a>, <a href="trials.csv">trial summaries</a> and <a href="submissions.csv">individual timings</a>.</p></section>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id);
+function row(id,items){const tr=el(id).insertRow();for(const item of items)tr.insertCell().textContent=item}
+function metric(title,value){const box=document.createElement('div');box.className='metric';const strong=document.createElement('strong');strong.textContent=value;box.append(strong,title);el('metrics').append(box)}
+const real=data.runs.filter(r=>r.mode==='real').at(-1);
+if(real){
+const jobs=data.rows.filter(r=>r.trial===real.trial).sort((a,b)=>a.queue_position-b.queue_position);
+const scale=Math.max(...jobs.map(j=>j.turnaround_s));
+metric('Reviews saved',real.saved+' / '+real.requests);metric('Last result',real.duration_s.toFixed(1)+' s');
+metric('Mean CPU',real.cpu_mean_pct+'%');metric('Peak RAM',real.ram_max_pct+'%');
+el('sample').textContent='Whole-PC utilization during the trial, sampled approximately once per second ('+real.samples+' samples). Peak CPU '+real.cpu_max_pct+'%.';
+for(const j of jobs){
+row('jobs',[j.queue_position,j.submit_ms,j.wait_s.toFixed(2),j.first_service_s.toFixed(2),j.turnaround_s.toFixed(2),j.final]);
+const bar=document.createElement('div');bar.className='bar';
+for(const [key,seconds] of [['wait',j.turnaround_s-j.first_service_s],['grade',j.first_service_s]]){const b=document.createElement('div');b.className=key;b.style.width=100*seconds/scale+'%';bar.append(b)}
+el('chart').append('Job '+j.queue_position+' · '+j.turnaround_s.toFixed(1)+' s',bar)}
+const mean=jobs.reduce((v,j)=>v+j.first_service_s,0)/jobs.length;
+function update(){const count=+el('size').value;el('n').textContent=count;const total=Math.ceil(mean*count);el('elapsed').textContent=Math.floor(total/60)+' min '+total%60+' s'}
+el('size').oninput=update;update();
+}
+el('estimate').hidden=!real?.passed;
+for(const n of [1,2,5,10]){
+const trials=data.runs.filter(r=>r.mode==='fixture'&&r.requests===n);
+const ms=data.rows.filter(r=>r.mode==='fixture'&&r.requests===n).map(r=>r.submit_ms).sort((a,b)=>a-b);
+if(!ms.length)continue;
+row('bursts',[n,trials.length,trials.reduce((a,j)=>a+j.saved,0)+' / '+ms.length,((ms[Math.floor(ms.length/2)]+ms[Math.floor((ms.length-1)/2)])/2).toFixed(2),ms[Math.ceil(.95*ms.length)-1]])}
+for(const t of data.runs.filter(r=>['duplicate','fault'].includes(r.mode))){
+const p=document.createElement('p');p.textContent=(t.passed?'Passed':'Failed')+' · '+(t.mode==='duplicate'?t.requests+' simultaneous copies of one submission':'Simulated HTTP 503 followed by one retry')+' · '+t.saved+' saved.';el('checks').append(p)}
+</script>
+</html>

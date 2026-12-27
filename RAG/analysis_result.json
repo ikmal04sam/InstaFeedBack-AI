@@ -1,0 +1,48 @@
+{
+    "overall_feedback": "This is a well-structured and coherent essay that addresses the prompt directly. You have a clear thesis statement and divide your essay into three distinct paragraphs. Your vocabulary is generally accurate, and you use a range of sentence structures effectively. To improve your writing, focus on correcting grammatical errors, especially with prepositions and verb forms, and work on using more precise academic vocabulary.",
+    "strengths": [
+        "Clear thesis statement and paragraph structure",
+        "Good use of transition words (e.g. 'On the other hand', 'To sum up')",
+        "Vocabulary is generally accurate and varied"
+    ],
+    "weaknesses": [
+        "Grammar and spelling errors (e.g. 'd their', 'in the best way', 'to cure them')",
+        "Overuse of conversational vocabulary (e.g. 'to take care of', 'to take maternity leave')",
+        "Lack of academic tone in some phrases (e.g. 'to stay together, to help each other and to have fun')"
+    ],
+    "errors": [
+        {
+            "category": "Grammar",
+            "original_text": "d their the advantages and disadvantages.",
+            "corrected_text": "discuss two possible solutions and their advantages and disadvantages.",
+            "explanation": "The verb 'discuss' requires the preposition 'two' or 'two possible solutions', not 'd their'. Additionally, 'their' is a possessive pronoun, whereas 'their' (without the apostrophe) is the correct adjective form to refer to something belonging to them."
+        },
+        {
+            "category": "Grammar",
+            "original_text": "when the children are sick, you can leave them in bed and check their temperature frequently, preventing complications.",
+            "corrected_text": "when the children are sick, you can leave them in bed and check their temperature frequently, to prevent complications.",
+            "explanation": "The verb 'preventing' is in the present participle form, which is used for continuous actions. To refer to a completed action, you need the past participle 'prevented' (or the infinitive 'to prevent')."
+        },
+        {
+            "category": "Grammar",
+            "original_text": "they run the risk of getting ill more frequently and this could be a problem for parents who have to take maternity leave to cure them.",
+            "corrected_text": "they run the risk of getting ill more frequently, and this could be a problem for parents who have to take maternity leave to cure them.",
+            "explanation": "The phrase 'to cure them' is a noun phrase ('the cure') and cannot be used as an object of the preposition 'to'. You need to add the article 'the' before 'cure'."
+        },
+        {
+            "category": "Grammar",
+            "original_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years but then a nursery as soon as they start speaking and relating with others, so that to improve their abilities to be part of a group.",
+            "corrected_text": "To sum up, I think that I would choose a mixed solution for my children: a family member during the first years, but then a nursery as soon as they start speaking and relating with others, so that to improve their ability to be part of a group.",
+            "explanation": "The verb 'improve' is an intransitive verb and does not take the preposition 'to'. Additionally, 'their abilities' is a plural noun phrase, so it requires the singular verb 'to improve'."
+        }
+    ],
+    "improvement_suggestions": [
+        "Avoid using conversational vocabulary like 'to take care of' and 'to take maternity leave' in an academic essay. Instead, use more formal phrasing like 'to care for' and 'to take leave for childcare'.",
+        "Be careful with prepositions. For example, 'to cure them' should be 'to cure them of their illness' or 'to cure them of getting ill'.",
+        "Proofread your essay carefully to catch spelling errors like 'd their' and 'definetly' (which is actually 'definitely')."
+    ],
+    "references": [
+        "sample-writing-responses-general.pdf",
+        "writing_guideline.txt"
+    ]
+}

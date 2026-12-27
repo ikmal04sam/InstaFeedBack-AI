@@ -2,29 +2,19 @@
 
 namespace App\Services;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
 class LanguageToolGrammarChecker
 {
+    public function __construct(private RAGService $ragService) {}
+
     /** @return array<string, mixed> */
     public function check(string $essay): array
     {
         $language = (string) config('services.languagetool.language', 'en-GB');
 
-        try {
-            $response = Http::asForm()->acceptJson()
-                ->connectTimeout(5)
-                ->timeout(max(5, (int) config('services.languagetool.timeout', 30)))
-                ->post(rtrim(config('services.languagetool.base_url'), '/').'/v2/check', [
-                    'text' => $essay,
-                    'language' => $language,
-                ]);
-        } catch (ConnectionException $exception) {
-            throw new RuntimeException('Cannot reach LanguageTool or the grammar check timed out. Start the LanguageTool server and try again.', 0, $exception);
-        }
+        $response = $this->ragService->checkGrammar($essay, $language, max(5, (int) config('services.languagetool.timeout', 30)));
 
         if (! $response->successful()) {
             throw new RuntimeException('LanguageTool could not check grammar (HTTP '.$response->status().'). Please try again.');

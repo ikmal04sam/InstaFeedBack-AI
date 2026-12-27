@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InstaFeedback AI • Student acceptance session</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f6;color:#16334b;margin:0;font:16px/1.45 Arial,sans-serif}main{max-width:960px;margin:24px auto}section{padding:32px;background:white;margin-bottom:16px;border-radius:16px}
+header{font-size:13px;color:#076b62;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}h1{font:700 30px Georgia;color:#143e5d;margin:12px 0}h2{font-size:20px;color:#076b62;margin:20px 0 8px}p{margin:8px 0}fieldset{margin:14px 0;padding:12px;border:1px solid #a9c0cc;border-radius:10px;min-width:0}legend{font-weight:bold;padding:0 6px}label{font-weight:bold;font-size:14px}input,textarea,select,button{font:inherit;color:inherit;border:1px solid #95b1c1;background:white;border-radius:6px;padding:9px;width:100%;min-width:0;display:block;margin-top:4px}
+.row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.4fr;gap:12px}.start{grid-template-columns:repeat(3,1fr)}.item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #c8d9e2;padding:10px 0}.item select{max-width:175px}button{width:auto;cursor:pointer;font-weight:bold}button[type=submit]{background:#076b62;color:white}aside{background:#e9f6f3;padding:15px;margin:18px 0}textarea{min-height:80px;resize:vertical;margin-bottom:18px}.actions{display:flex;gap:10px;flex-wrap:wrap}:focus-visible{outline:3px solid #1681ce;outline-offset:2px}
+@media(max-width:680px){section{padding:16px}.row{grid-template-columns:1fr 1fr}.item{align-items:stretch;flex-direction:column}.item select{max-width:none}}
+@page{size:A4;margin:14mm}
+@media print{main,body,section{margin:0;background:white;padding:0}body{font-size:13px}section:first-child{break-after:page}.row{grid-template-columns:1.2fr 1fr 1fr 1.4fr;gap:6px}.start{grid-template-columns:repeat(3,1fr)}.actions,output,aside{display:none}.paper{display:block!important}.print-value{display:block!important;min-width:140px;text-align:center;font-weight:normal}.item select,fieldset select,.start select{display:none}fieldset .print-value,.start .print-value{min-width:0;text-align:left;height:27px;border-bottom:1px solid #789}fieldset{margin:9px 0;padding:6px}label{font-size:12px}h1{font-size:24px}h2{font-size:17px;margin-top:12px}input,select{padding:5px}textarea{height:80px}.item{flex-direction:row;align-items:center}.item select{max-width:150px}aside{padding:8px;margin:8px 0}fieldset,.item{break-inside:avoid}}
+</style>
+<main><form id="study" autocomplete="off">
+<section><header>InstaFeedback AI &nbsp; / &nbsp; 01 &nbsp; Facilitator record</header><h1>Student acceptance session</h1>
+<p>Use one form per participant after consent. Use a test account and the synthetic draft from the guide. Participation is voluntary. Participants may skip a task or stop at any time. Do not enter names, emails or essay text.</p>
+<div class="row start">
+<label>Code (e.g. P01)<input name="participant" required pattern="P[0-9]{2,4}" placeholder="P01"></label>
+<label>Session date<input name="date" type="date" required></label>
+<label>Device<select name="device" required><option value="">Choose</option><option>Phone</option><option>Tablet</option><option>Laptop</option><option>Desktop</option></select></label>
+</div>
+<h2>Observe each task</h2>
+<p>Read the prompts individually. Time active work separately from system waiting. If a service is unavailable, record that in the notes. Use a prepared review for later tasks. Leave unmeasured times blank.</p>
+<p class="paper" style="display:none">Mark outcomes U (unaided), A (assisted), F (unsuccessful) or S (skipped). The device can be a phone, tablet, laptop or desktop.</p><div id="tasks"></div>
+</section>
+<section><header>InstaFeedback AI &nbsp; / &nbsp; 02 &nbsp; Participant questionnaire</header><h1>How did the review work for you?</h1>
+<p>Rate each statement from 1 (strongly disagree) to 5 (strongly agree). Choose “No opinion” when unsure. You can leave any question unanswered.</p>
+<div id="ratings"></div>
+<h2>In your own words</h2>
+<label>What did the feedback help you do, if anything?<textarea name="helpful" maxlength="800"></textarea></label>
+<label>Which part was slow, confusing or inaccurate?<textarea name="difficulty" maxlength="800"></textarea></label>
+<label>What one change would make the system more useful?<textarea name="change" maxlength="800"></textarea></label>
+<aside><strong>Facilitator summary</strong><p id="summary" aria-live="polite"></p><p>This form runs locally. It does not send or save responses automatically. Export before closing, then store the file with your private study records.</p></aside>
+<div class="actions"><button type="submit">Export session CSV</button><button type="button" id="print">Print form</button><button type="button" id="clear">Clear session</button></div>
+<output id="status"></output>
+</section></form></main>
+<script>
+const tasks=['Import the sample draft and restore it after refreshing the tab.','Add the question, submit a review and explain the maximum score.','Find a flagged sentence and decide whether to accept the suggestion.','Revise the draft and compare its score with the earlier version.','Ask the tutor about one sentence and check a supporting passage.','Answer a practice question and find your weekly progress.','Find a saved review and open its print or PDF preview.'];
+const items=['I could submit the draft without help.','I understood how the marks were assigned.','I could connect the advice to specific words in the essay.','I could decide which corrections to accept.','The tutor helped me understand a revision.','The waiting time was acceptable.','I could find my earlier feedback again.','I would use the system for another assignment.'];
+const form=document.getElementById('study');
+document.getElementById('tasks').innerHTML=tasks.map((q,i)=>'<fieldset><legend>T'+(i+1)+' · '+q+'</legend><div class="row"><label>Outcome<select required name="T'+(i+1)+'_outcome"><option value="">Choose</option><option>Unaided</option><option>Assisted</option><option>Unsuccessful</option><option>Skipped</option></select></label>'+['Active','Wait'].map(k=>'<label>'+k+' seconds<input name="T'+(i+1)+'_'+k.toLowerCase()+'_s" type="number" min="0" step="any"></label>').join('')+'<label>Notes or help<input name="T'+(i+1)+'_note" maxlength="400"></label></div></fieldset>').join('');
+document.getElementById('ratings').innerHTML=items.map((q,i)=>'<label class="item">Q'+(i+1)+' · '+q+'<select name="Q'+(i+1)+'"><option value="">Unanswered</option><option value="1">1 · Strongly disagree</option><option value="2">2 · Disagree</option><option value="3">3 · Neutral</option><option value="4">4 · Agree</option><option value="5">5 · Strongly agree</option><option value="NA">No opinion</option></select></label>').join('');
+document.querySelectorAll('select').forEach(s=>{
+ const span=document.createElement('span');span.hidden=true;span.className='print-value';s.after(span);
+ const sync=()=>span.textContent=s.value||(s.name.startsWith('Q')?'1   ·   2   ·   3   ·   4   ·   5   ·   N/A':'');
+ s.addEventListener('change',sync);window.addEventListener('beforeprint',sync);sync();
+});
+const statusLine=document.getElementById('status');
+function update(){
+ const outcomes=Array.from(form.querySelectorAll('fieldset select'),s=>s.value);
+ const attempted=outcomes.filter(s=>s&&s!=='Skipped').length;
+ const n=outcomes.filter(s=>s==='Unaided').length;
+ document.getElementById('summary').textContent=n+' of '+attempted+' attempted tasks completed unaided'+(attempted?' ('+Math.round(n*100/attempted)+'%)':'')+'. '+outcomes.filter(s=>s==='Skipped').length+' skipped. '+outcomes.filter(s=>!s).length+' unrecorded.';
+ statusLine.textContent='';
+}
+update();form.addEventListener('input',update);
+function csvText(){
+ const data=new FormData(form);
+ const quote=s=>'"'+(/^\s*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"';
+ return [Array.from(data.keys()),Array.from(data.values())].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
+}
+form.onsubmit=e=>{
+ e.preventDefault();
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv;charset=utf-8'}));
+ link.download='UAT-'+form.elements.participant.value+'-'+form.elements.date.value+'.csv';
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+ statusLine.textContent='Download requested. Check your saved file before clearing this form.';
+};
+document.getElementById('print').onclick=()=>window.print();
+document.getElementById('clear').onclick=()=>{if(confirm('Clear every response in this session?')){form.reset();update()}};
+</script></html>

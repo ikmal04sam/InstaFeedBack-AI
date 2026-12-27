@@ -1,0 +1,37 @@
+{
+  "mode": "fixture",
+  "n": 1,
+  "passed": true,
+  "submissions": [
+    {
+      "writer": 1,
+      "run": 1,
+      "start": 1798257900.568587,
+      "end": 1798257900.780996
+    }
+  ],
+  "worker": {
+    "jobs": [
+      {
+        "run": 1,
+        "state": "completed",
+        "owned": true,
+        "start": 1798257901.155826,
+        "end": 1798257901.234456
+      }
+    ],
+    "remaining": 0,
+    "saved": 1,
+    "events": [
+      "completed"
+    ]
+  },
+  "retry": null,
+  "samples_unix_cpu_ram": [
+    [
+      1798257901.254,
+      18.25,
+      91.64
+    ]
+  ]
+}
